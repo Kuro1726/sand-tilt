@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using SandTilt.Rules;
+
+// Looks at the levels without Unity.
+//   dotnet run -c Release -- tune 1 100,100,100,100 60 "YYTYY/##R##/TTTTT"   level 1: move buckets for 60 s until the four bots win this often
+//   dotnet run -c Release -- pictures out.ppm      every picture: still, and alive after a win
+//   dotnet run -c Release -- play 200              four bots play every level 200 times
+//   dotnet run -c Release -- scan 3 40 60          level 3: 40 rounds for seeds 1 to 60; add 400,500 to try bucket sizes
+static class Program
+{
+    static readonly int[] Paints = { 0, 0x1fb3ba, 0x86ece6, 0x15868f, 0xffc83d, 0xffeaa6, 0xee4a33, 0xff9d87, 0x8f5fdc, 0xa98bf0, 0xfff3d6, 0x3a1c4d };
+
+    static void Main(string[] a)
+    {
+        if (a[0] == "pictures") Pictures(a[1]);
+        else if (a[0] == "play") for (int i = 0; i < Level.All.Length; i++) Console.WriteLine($"{i + 1} {Report(Level.All[i], int.Parse(a[1]))}");
+        else if (a[0] == "tune") Tune(Level.All[int.Parse(a[1]) - 1], a[2].Split(',').Select(int.Parse).ToArray(), int.Parse(a[3]), a[4], a.Length > 5 ? int.Parse(a[5]) : 1);
+        else if (a[0] == "scan") Scan(Level.All[int.Parse(a[1]) - 1], int.Parse(a[2]), int.Parse(a[3]), a.Length > 4 ? a[4].Split(',').Select(int.Parse).ToArray() : null);
+    }
+
+    static void Pictures(string path)
+    {
+        const int Z = 4; int w = PicturePainter.Width * Z, h = PicturePainter.Height * Z, n = Level.All.Length; var o = new byte[w * 3 * h * n * 3];
+        for (int l = 0; l < n; l++)
+        {
+            var p = Level.All[l].Picture; var g = new Game(Level.All[l]);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w * 3; x++)
+                {
+                    int part = x / w, px = x % w / Z, py = y / Z, c = part == 0 ? new[] { 0, 1, 4, 6, 8 }[g.Grid[py * Game.H / 96 * Game.W + px * Game.W / 128]] : p.Paint(px, py, part == 1 ? PictureLife.Still : new PictureLife { Hero = 1, Friend = 1, Live = 1, Time = 7.3, Ray = 150, Face = true });
+                    int i = ((l * h + y) * w * 3 + x) * 3; o[i] = (byte)(Paints[c] >> 16); o[i + 1] = (byte)(Paints[c] >> 8); o[i + 2] = (byte)Paints[c];
+                }
+            var count = new int[5]; foreach (var k in g.Grid) count[k]++;
+            Console.WriteLine($"{Level.All[l].Name}: teal {count[1]} yellow {count[2]} red {count[3]} purple {count[4]}, {g.Total} buckets, {g.Rows} rows");
+        }
+        using var f = File.Create(path); f.Write(System.Text.Encoding.ASCII.GetBytes($"P6\n{w * 3} {h * n}\n255\n")); f.Write(o);
+    }
+
+    // ---- bots: how they choose, and the usual pause between two taps, in ticks
+    static readonly (string name, int gap, Func<Game, Random, Pail> choose)[] Bots =
+    {
+        ("mash", 10, (g, r) => Any(g.Choices(), r)),
+        ("random", 42, (g, r) => Any(g.Choices(), r)),
+        ("casual", 42, (g, r) => { var f = g.Floor(); var c = g.Choices(); var fit = c.Where(b => f[b.Kind] > 3).ToList(); return fit.Count > 0 ? Any(fit, r) : g.Used < 4 ? Any(c, r) : null; }),
+        ("careful", 42, (g, r) => CarefulPlayer.Choose(g)),
+    };
+    static Pail Any(List<Pail> c, Random r) => c.Count == 0 ? null : c[r.Next(c.Count)];
+
+    static (bool win, double time, int most, double full) Round(Level level, int bot, int seed)
+    {
+        var g = new Game(level); var r = new Random(seed * 977 + bot); double next = 30; int most = 0, full = 0;
+        while (g.State == GameState.Play && g.Tick < 60 * 300)
+        {
+            if (g.Tick >= next) { var b = Bots[bot].choose(g, r); if (b != null) g.Tap(b); next = g.Tick + Bots[bot].gap * (.6 + r.NextDouble() * .8); }
+            g.Step(); g.Events.Clear(); most = Math.Max(most, g.Used); if (g.Used == 5) full++;
+        }
+        return (g.State == GameState.Win, g.Tick / 60.0, most, full / 60.0);
+    }
+
+    // Share of rounds won by each bot, then how long the careful one needs.
+    static double[] Wins(Level level, int rounds)
+    {
+        var all = Enumerable.Range(0, Bots.Length).Select(b => ParallelEnumerable.Range(0, rounds).Select(i => Round(level, b, i)).ToList()).ToList(); var times = all[3].Select(x => x.time).OrderBy(x => x).ToList();
+        return all.Select(o => o.Count(x => x.win) * 100.0 / rounds).Append(times[rounds / 2]).ToArray();
+    }
+
+    static string Report(Level level, int rounds, int first = 0)
+    {
+        var o = new List<string>();
+        for (int b = 0; b < Bots.Length; b++)
+        {
+            int bot = b; var all = ParallelEnumerable.Range(0, rounds).Select(i => Round(level, bot, first + i)).ToList(); var won = all.Where(x => x.win).Select(x => x.time).OrderBy(x => x).ToList();
+            o.Add($"{Bots[b].name} {won.Count * 100.0 / rounds:0}% ({(won.Count > 0 ? won[won.Count / 2] : 0):0}s, most {all.Average(x => x.most):0.0}, full {all.Average(x => x.full):0}s)");
+        }
+        return $"{level.Name} [{new Game(level).Total}]: " + string.Join("  ", o);
+    }
+
+    // Swaps and recolours buckets until the bots win as often as wanted. The best tray so far is printed.
+    static void Tune(Level l, int[] want, int seconds, string start, int seed)
+    {
+        var r = new Random(seed); var clock = System.Diagnostics.Stopwatch.StartNew(); l.Map = start; const int Rounds = 30;
+        double Miss(double[] w) { double m = Math.Pow(Math.Max(0, w[4] - 105), 2); for (int i = 0; i < 4; i++) m += Math.Pow(w[i] - want[i], 2) * (i == 3 ? 4 : 1); return m; }
+        var now = Wins(l, Rounds); double best = Miss(now); string map = start;
+        while (clock.Elapsed.TotalSeconds < seconds && best > 30)
+        {
+            var c = map.ToCharArray(); int n = 1 + r.Next(2);
+            while (n > 0)
+            {
+                int i = r.Next(c.Length), j = r.Next(c.Length); if (Level.Letters.IndexOf(c[i]) < 1 || Level.Letters.IndexOf(c[j]) < 1 || c[i] == c[j]) continue; n--;
+                if (r.Next(5) == 0) { if (c.Count(x => x == c[i]) > 2) c[i] = c[j]; } else (c[i], c[j]) = (c[j], c[i]);
+            }
+            l.Map = new string(c); var w = Wins(l, Rounds); double miss = Miss(w); if (miss > best) continue; if (miss < best) Console.WriteLine($"{clock.Elapsed.TotalSeconds:0}s mash {w[0]:0} random {w[1]:0} casual {w[2]:0} careful {w[3]:0} in {w[4]:0}s {l.Map}"); best = miss; map = l.Map;
+        }
+        l.Map = map; Console.WriteLine(l.Map + "\n" + Report(l, 200, 5000));
+    }
+
+    static void Scan(Level l, int rounds, int seeds, int[] capacities)
+    {
+        foreach (int capacity in capacities ?? new[] { l.Capacity }) foreach (double jitter in new[] { 0, 3, 6, 10 })
+            for (int s = 1; s <= seeds; s++) { l.Seed = s; l.Jitter = jitter; l.Capacity = capacity; var w = Wins(l, rounds); Console.WriteLine($"{w[0]:0}\t{w[1]:0}\t{w[2]:0}\t{w[3]:0}\tcapacity {capacity} buckets {new Game(l).Total} jitter {jitter} seed {s}"); }
+    }
+}
