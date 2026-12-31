@@ -30,7 +30,7 @@ Three levels, each with its own picture. The first forgives almost any tap, the 
 - **Pictures are code.** Each one is a function from a point to a paint. The same function gives the sand, the finished picture, its movement after a win and the thumbnail in the menu.
 - **Game feel.** Springs, squash and stretch, short freezes, directional camera kicks, slow motion on the last grain, haptics of different strengths, and a win in which the sand swirls back into a moving picture.
 - **Motion runs on one clock.** Everything moves through `Tick(dt)`, so an editor tool can play a round without Play Mode and photograph any frame at any screen size.
-- **Two languages.** English and Vietnamese through Unity Localization, switched in the pause menu. All words live in one table, `Languages/words.csv`, which opens in Google Sheets. Tests check that no word, language or letter of the font is missing.
+- **Two languages.** English and Vietnamese through Unity Localization, switched in the pause menu. All words live in one table, `Languages/words.csv`, which a menu command and every build can pull from a shared Google Sheet, without any key. Tests check that no word, language or letter of the font is missing.
 - **Real assets.** 51 meshes and 11 toy prefabs built by an editor script, custom shaders for plastic, ice, sand and the swirl, and 54 sound files.
 
 ## Run it

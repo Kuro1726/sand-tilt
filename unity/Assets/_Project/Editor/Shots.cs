@@ -83,7 +83,7 @@ namespace SandTilt.EditorTools
                 var p = job.Split('|'); int w = int.Parse(p[1]), h = int.Parse(p[2]);
                 EditorSceneManager.OpenScene("Assets/_Project/Scenes/Game.unity"); var view = UnityEngine.Object.FindObjectOfType<GameView>();
                 var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
-                view.View.targetTexture = rt; view.View.aspect = w / (float)h; view.LevelIndex = int.Parse(p[3]); UnityEngine.Localization.Settings.LocalizationSettings.InitializationOperation.WaitForCompletion(); Language.Use(Arg("-language") ?? "en"); var before = p.Length > 6 ? Try(view.Palette, p[6]) : null; view.Build(); Canvas.ForceUpdateCanvases(); if (p.Length > 7) foreach (var b in view.GetComponentsInChildren<Bucket>(true)) b.Plain = true;
+                view.View.targetTexture = rt; view.View.aspect = w / (float)h; view.LevelIndex = int.Parse(p[3]); UnityEngine.Localization.Settings.LocalizationSettings.InitializationOperation.WaitForCompletion(); Language.Use(Arg("-language") ?? "en"); var before = p.Length > 6 ? Try(view.Palette, p[6]) : null; view.Build(); Canvas.ForceUpdateCanvases();
                 // Besides frame numbers: "end+30" is 30 frames after the round is decided.
                 var want = new System.Collections.Generic.List<string>(p[5].Split(',')); int end = -1, key = -1, limit = 60 * 200, taps = 0; Pail holder = null; foreach (var b in view.Game.InTray()) if (b.HasKey) holder = b;
                 if (p[4] == "panel" || p[4] == "levels") { view.Hud.Panel.Show(); view.Hud.Panel.Turn(p[4] == "levels"); view.Hud.TickPanel(0f); }

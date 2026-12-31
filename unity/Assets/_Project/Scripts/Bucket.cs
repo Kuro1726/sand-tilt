@@ -21,7 +21,7 @@ namespace SandTilt
         [System.NonSerialized] public Spring Squash = new Spring(420, 17), Big = new Spring(420, 18), Swing = new Spring(150, 5);
         /// <summary>A dark line around the bucket: this one can be tapped.</summary>
         [System.NonSerialized] public bool Edge;
-        /// <summary>A waiting bucket without face and handle: only colour and shape.</summary>
+        /// <summary>Asleep, the bucket shows only colour and shape: no face, no handle. That keeps a full tray calm.</summary>
         [System.NonSerialized] public bool Plain;
         public bool Asleep => Turn > .5f;
         public ToyColor Color;
@@ -77,7 +77,7 @@ namespace SandTilt
             // At rest the handle hugs the rim so it never hides the face. It lifts only when the bucket moves.
             handle.localRotation = Quaternion.Euler(Mathf.Clamp(90f + Swing.X * 55f * (1f - Turn), -80f, 96f), 0f, 0f);
 
-            if (Plain) { handle.localScale = Vector3.one * (1f - Turn); asleep.localScale = Asleep ? Vector3.zero : Vector3.one; }
+            if (Plain) handle.localScale = Vector3.one * Mathf.Max(.001f, 1f - Turn);
 
             sand.gameObject.SetActive(Fill > .001f && Lid < .8f);
             float level = SandLevel, radius = Mathf.Lerp(.385f, .46f, level / .9f) * Mathf.Min(1f, .5f + Fill * 2.5f);
@@ -94,7 +94,7 @@ namespace SandTilt
 
         void Face()
         {
-            awake.gameObject.SetActive(Turn < .95f); asleep.gameObject.SetActive(Turn > .05f);
+            awake.gameObject.SetActive(Turn < .95f); asleep.gameObject.SetActive(!Plain && Turn > .05f);
             float z = .046f + .014f * Mathf.Sin(clock * 2f + seed); snore.localScale = new Vector3(z, z, .012f);
 
             bool sad = Mood < 0f, happy = Mood >= 1.1f, blink = !happy && !sad && (clock * .9f + seed) % 3.1f < .12f;

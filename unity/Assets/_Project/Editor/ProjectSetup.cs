@@ -20,7 +20,7 @@ namespace SandTilt.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.companyName = "Kuro1726"; PlayerSettings.productName = "Sand Tilt";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.bundleVersion = "0.10"; PlayerSettings.Android.bundleVersionCode = 10;
+            PlayerSettings.bundleVersion = "0.11"; PlayerSettings.Android.bundleVersionCode = 11;
             Pipeline(); AssetDatabase.ImportAsset(Root + "Art", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate); Look();
             var palette = Palette(); ModelBaker.Bake(palette);
             Scene(palette, SamplePath); Scene(palette, GamePath);
@@ -112,6 +112,7 @@ namespace SandTilt.EditorTools
         {
             var args = System.Environment.GetCommandLineArgs();
             var android = UnityEditor.Build.NamedBuildTarget.Android;
+            if (WordSheet.Link != "") { string problem = WordSheet.Pull(); Debug.Log("WORDS FROM SHEET " + (problem ?? "fine")); if (problem != null) Debug.LogWarning("The app is built with the words of the last pull: " + problem); }
             
             PlayerSettings.SetApplicationIdentifier(android, "io.github.kuro1726.sandtilt3d");
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);

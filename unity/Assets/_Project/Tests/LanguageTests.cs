@@ -30,5 +30,15 @@ namespace SandTilt.Tests
             Assert.Greater(texts.Length, 15); foreach (var t in texts) Assert.IsNotNull(words.GetEntry(t.Key), t.name + ": " + t.Key);
             foreach (var f in Directory.GetFiles("Assets/_Project/Scripts", "*.cs", SearchOption.AllDirectories)) foreach (Match m in Regex.Matches(File.ReadAllText(f), @"(?:Language\.Say|Hud\.ShowAgain|Refresh)\(""(\w+)""")) Assert.IsNotNull(words.GetEntry(m.Groups[1].Value), m.Value);
         }
+
+        [Test]
+        public void ASheetWithAMistakeIsRefused()
+        {
+            const string head = "Key,English,Vietnamese\n", old = head + "level,Level {0},Màn {0}\nback,Back,Quay lại\n"; string Check(string s) => EditorTools.WordSheet.Check(s, old);
+            Assert.IsNull(Check(old)); Assert.IsNull(Check("Key,Vietnamese,English\nlevel,Màn {0},Level {0}\nback,\"Quay lại, nhé\",Back\n"), "columns may trade places, and a comma may stand in quotes");
+            StringAssert.Contains("Key", Check("<!DOCTYPE html>")); StringAssert.Contains("Vietnamese", Check("Key,English\nback,Back\n")); StringAssert.Contains("no word", Check(old + "next,Next,\n"));
+            StringAssert.Contains("twice", Check(old + "back,Back,Về\n")); StringAssert.Contains("{0}", Check(head + "level,Level {0},Màn\nback,Back,Về\n")); StringAssert.Contains("gone", Check(head + "back,Back,Về\n"));
+            Assert.AreEqual("https://docs.google.com/spreadsheets/d/abc-D_1/export?format=csv&gid=42", EditorTools.WordSheet.Address("https://docs.google.com/spreadsheets/d/abc-D_1/edit?gid=42#gid=42"));
+        }
     }
 }

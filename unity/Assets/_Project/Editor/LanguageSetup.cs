@@ -11,12 +11,12 @@ using UnityEngine.Localization.Tables;
 
 namespace SandTilt.EditorTools
 {
-    /// <summary>Turns Languages/words.csv into the string tables of Unity Localization. Change words in the file, never in the tables.</summary>
+    /// <summary>Turns Languages/words.csv into the string tables of Unity Localization. Change words in the file or in the Google Sheet (see WordSheet), never in the tables.</summary>
     public static class LanguageSetup
     {
         const string Folder = "Assets/_Project/Languages"; public const string Words = Folder + "/words.csv";
         // The first language is the one a new player sees.
-        static readonly (string code, string column)[] Languages = { ("en", "English"), ("vi", "Vietnamese") };
+        public static readonly (string code, string column)[] Languages = { ("en", "English"), ("vi", "Vietnamese") };
 
         [MenuItem("Sand Tilt/Update words from the file")]
         public static void Run()
@@ -37,7 +37,7 @@ namespace SandTilt.EditorTools
         public static Dictionary<string, string> First() => Read(File.ReadAllText(Words)).Skip(1).ToDictionary(r => r[0], r => r[1]);
 
         // Reads CSV as a spreadsheet writes it: a cell with a comma or a quote stands in quotes.
-        static List<List<string>> Read(string text)
+        public static List<List<string>> Read(string text)
         {
             var rows = new List<List<string>>(); var row = new List<string>(); var cell = new StringBuilder(); bool quoted = false;
             for (int i = 0; i < text.Length; i++)

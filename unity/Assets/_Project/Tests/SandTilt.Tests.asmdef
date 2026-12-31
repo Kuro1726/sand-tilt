@@ -6,7 +6,8 @@
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "Unity.Localization",
-    "Unity.Localization.Editor"
+    "Unity.Localization.Editor",
+    "SandTilt.Editor"
   ],
   "includePlatforms": [
     "Editor"

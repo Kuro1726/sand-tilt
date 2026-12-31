@@ -21,7 +21,8 @@ Game xếp xô hứng cát, 3D, cho Android. Unity 2022.3.62f3, URP 14. Có ba m
 | `Editor/ModelBaker.cs`, `Scripts/ToyMesh.cs` | Xưởng nặn mô hình: đổi số đo rồi chạy **Sand Tilt > Rebuild models**, file cũ được ghi đè nên cảnh không mất liên kết. Chỉnh tay trong prefab sẽ bị ghi đè |
 | `Scripts/Bucket.cs`, `IceBlock.cs`, `Padlock.cs`, `Table.cs` | Cách các prefab đó cử động. Chỉ miệng xô, hạt cát và cát xoáy lúc thắng là hình tính lúc chơi |
 | `Scripts/UI/Hud.cs` | Nút, số màn, số phần trăm, chữ thua |
-| `Languages/words.csv` | Mọi chữ trong game, mỗi cột một ngôn ngữ. Sửa ở đây (mở được bằng Google Sheet, tải về dạng CSV) rồi chạy **Sand Tilt > Update words from the file**; đừng sửa tay các bảng bên cạnh |
+| `Languages/words.csv` | Mọi chữ trong game, mỗi cột một ngôn ngữ. Sửa ở đây rồi chạy **Sand Tilt > Update words from the file**; đừng sửa tay các bảng bên cạnh |
+| `Languages/sheet-link.txt`, `Editor/WordSheet.cs` | Tạo file `sheet-link.txt` (không nằm trong repo), dán link Google Sheet vào (cùng các cột như `words.csv`, chia sẻ "ai có link đều xem được") rồi bấm **Sand Tilt > Pull words from Google Sheet**. Đóng APK cũng tự kéo. Sheet có lỗi thì giữ chữ cũ và báo lỗi. Có link thì chỉ sửa trên Sheet, vì lần kéo sau ghi đè file |
 | `Scripts/UI/Language.cs`, `LocalText.cs` | Đổi ngôn ngữ và nhớ lựa chọn; chữ tự đổi theo |
 | `Audio/`, `Scripts/Sounds.cs` | File tiếng và nơi phát; mỗi tên là một khoảnh khắc, kèm nhịp rung. Thu lại từ bản web: `node ../tools/thu-tieng/thu.mjs` |
 | `Scripts/Haptics.cs` | Rung có độ mạnh trên Android 8 trở lên |

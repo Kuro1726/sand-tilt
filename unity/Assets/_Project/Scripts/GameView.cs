@@ -92,7 +92,7 @@ namespace SandTilt
             foreach (var wall in Game.Level.Walls) Props.Place(Palette.Wall, round, CellAt(wall.Column, wall.Row) + Vector3.up * .06f);
             foreach (var b in Game.InTray())
             {
-                var v = new Piece { Pail = b, Look = Bucket.Create(round, (ToyColor)(b.Kind - 1), Palette, b.Id * 1.37f), Flip = 1f }; v.Look.gameObject.hideFlags = HideFlags.DontSave; v.Look.SleepTilt = SleepTilt; v.Look.Tilt = TrayTilt; v.Look.Scale = 0f; pieces[b] = v;
+                var v = new Piece { Pail = b, Look = Bucket.Create(round, (ToyColor)(b.Kind - 1), Palette, b.Id * 1.37f), Flip = 1f }; v.Look.gameObject.hideFlags = HideFlags.DontSave; v.Look.Plain = true; v.Look.SleepTilt = SleepTilt; v.Look.Tilt = TrayTilt; v.Look.Scale = 0f; pieces[b] = v;
                 Vector3 at = CellAt(b.Column, b.Row);
                 if (b.Ice > 0) { v.Ice = Props.Place(Palette.IceBlock, round, at + Vector3.up * .06f); v.Ice.Begin(b.Ice); v.IceShown = b.Ice; }
                 if (b.Locked)
