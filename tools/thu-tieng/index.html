@@ -1,0 +1,70 @@
+<meta charset="utf-8"><script>
+// The sound code of the web version (Docs/man-choi.html), rendered to files instead of the speaker.
+const R=Math.random,PI=Math.PI,ON={sound:1};let ac,out,nb,mb,art=null,U=2,game={used:()=>U};
+function tone(f, d, a, type = 'sine', f2, w = 0) {
+  if (!ac || !ON.sound) return; const t = ac.currentTime + w, o = ac.createOscillator(), e = ac.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(a, t + .004); e.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(e).connect(out); o.start(t); o.stop(t + d + .02);
+}
+function noise(d, a, f, f2, q = 1) {
+  if (!ac || !ON.sound) return; const t = ac.currentTime, s = ac.createBufferSource(), b = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = nb; b.type = 'bandpass'; b.Q.value = q;
+  b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2 || f, t + d); e.gain.setValueAtTime(a, t); e.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(e).connect(out); s.start(t, R() * .5, d + .02);
+}
+// Phone speakers drop deep bass, so every thump also carries a layer around 200-300 Hz.
+const thump = (f, d, a) => { tone(f, d, a, 'sine', f * .42); tone(f * 1.9, d * .7, a * .38, 'triangle', f * 1.1); };
+const SC = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+let mNext = 0, mI = 0, mv = {};
+const STEP = 60 / 132 / 2, MEL = [2, , 3, 4, , 3, 2, , 1, , 2, , 0, , , , 4, , 5, 4, , 3, 2, , 1, , 1, 2, 3, , , , 5, , 4, 3, , 4, 5, , 4, , 3, , 2, , , , 1, 2, , 3, , 4, 3, , 2, , 1, , 0, , ,], CH = [[131, 262, 330, 392], [110, 262, 330, 440], [175, 262, 349, 440], [196, 247, 294, 392]];
+const S2 = (f, t) => Math.sin(2 * PI * f * t);
+const voice = (id, len, fn) => { if (!mv[id]) { const n = Math.round(ac.sampleRate * len), b = mv[id] = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; x[i] = fn(t) * Math.min(1, t * 400) * Math.min(1, (len - t) * 60); } } return mv[id]; };
+const play = (b, a, t) => { const s = ac.createBufferSource(), e = ac.createGain(); s.buffer = b; e.gain.value = a; s.connect(e).connect(mb); s.start(t); };
+const mar = f => voice('m' + f, .7, t => S2(f, t) * Math.exp(-t * 6.5) + .32 * S2(f * 3.98, t) * Math.exp(-t * 24)), bas = f => voice('b' + f, .42, t => (S2(f, t) + .5 * S2(2 * f, t) + .22 * S2(3 * f, t)) * Math.exp(-t * 6));
+const shk = () => voice('s', .05, t => (R() * 2 - 1) * Math.exp(-t * 85)), kck = () => voice('k', .16, t => Math.sin(2 * PI * (52 * t + 3.2 * (1 - Math.exp(-t * 30)))) * Math.exp(-t * 17));
+function music(until) {
+  if (mNext < ac.currentTime - .4) mNext = ac.currentTime + .06;
+  while (mNext < until) {
+    const i = mI % 64, p = (mI >> 6) % 4, st = i % 8, c = CH[(i >> 3) % 4], t = mNext + (i % 2 ? .022 : 0), won = !!art, u = game.used();
+    if (st === 0 || st === 4) play(kck(), .5, t); if (st === 0 || st === 3 || st === 6) play(bas(c[0] * (st === 6 ? 2 : 1)), .42, t); if (st === 2 || st === 5) for (let j = 1; j < 4; j++) play(mar(c[j]), .13, t + j * .008);
+    play(shk(), i % 2 ? .2 : .1, t); if (u >= 4 || won) play(shk(), .12, t + STEP / 2); if (u === 5 && !won && st % 2 === 0) play(kck(), .34, t);
+    const n = MEL[i]; if (n !== undefined && (p || won || i > 31)) { play(mar(SC[n]), .42, t); if (p === 3 || won) play(mar(SC[n] * 2), .12, t + .012); }
+    mI++; mNext += STEP;
+  }
+}
+const T='triangle',CUES={
+ start_frame:()=>noise(.22,.13,400,1400,.8),start_pour:()=>noise(.45,.18,1500,4200,.7),start_land:()=>thump(150,.12,.3),
+ tap:()=>{tone(520,.05,.28,T,640);tone(1500,.025,.09)},slide:()=>noise(.2,.16,500,1500,1),jump:()=>noise(.2,.2,700,2600,1.2),jump_tip:()=>tone(620,.06,.2,T,880),
+ belt_full:()=>{tone(218,.08,.45,T,150);tone(218,.08,.3,T,140,.09)},wake:()=>{tone(330,.05,.14,'square',260);noise(.03,.13,3200)},
+ refuse_path:()=>tone(262,.07,.16,'sine',220),refuse_ice:()=>{tone(2100,.08,.14,T,1700);noise(.04,.16,6000)},refuse_lock:()=>{tone(900,.05,.16,'square',700);tone(1300,.05,.1,'square',0,.06)},wall:()=>thump(140,.07,.22),
+ land:()=>{thump(165,.13,.46);noise(.06,.26,900,300)},warn_4:()=>tone(440,.14,.16,T,392),warn_5:()=>tone(330,.16,.2,T,262),heart:()=>thump(92,.11,.24),
+ rise:()=>tone(880,.12,.14,T,1320),lid:()=>{thump(210,.1,.42);noise(.04,.32,2400)},
+ burst:()=>{tone(784,.26,.22,T);tone(1175,.3,.16,'sine',0,.05);thump(120,.2,.42);noise(.16,.24,5200,1400);noise(.32,.22,2600,700,.6)},
+ burst_gold:()=>{tone(784,.26,.22,T);tone(1175,.3,.16,'sine',0,.05);thump(120,.2,.55);noise(.16,.24,5200,1400);noise(.32,.3,2600,700,.6);[1047,1319,1568,2093,2637].forEach((f,i)=>tone(f,.32,.12,T,0,.08+i*.055))},
+ plink:()=>tone(2050,.03,.09,T),
+ crack:()=>{noise(.07,.2,6500,2600);tone(2093,.12,.12,T)},crack_last:()=>{noise(.2,.34,6500,2600);[2093,2637,3136].forEach((f,i)=>tone(f,.12,.12,T,0,i*.05))},
+ key_fly:()=>tone(1319,.2,.16,T,1760),unlock:()=>{thump(240,.08,.34);[1047,1568,2093].forEach((f,i)=>tone(f,.16,.16,T,0,i*.06))},
+ last_grain:()=>tone(98,.8,.35,'sine',62),last_full:()=>{tone(1568,.5,.28,T);tone(2093,.5,.15)},
+ lose:()=>{thump(130,.4,.55);[392,330,262,196].forEach((f,i)=>tone(f,.32,.22,T,f*.94,.12+i*.15))},
+ win_start:()=>noise(.4,.3,900,5200,.7),win_rise:()=>{noise(.75,.24,700,5200,.8);tone(180,.7,.12,'sine',560)},
+ win_sun:()=>{thump(120,.35,.6);noise(.2,.34,4800,900);[523,659,784,1047].forEach((f,i)=>tone(f,1.4,.13,T,0,i*.035))},
+ win_boat:()=>{tone(784,.12,.24,T,1175);tone(300,.1,.2,'sine',520)},win_sparkle:()=>{tone(1568,.6,.14,T);tone(2093,.7,.1,'sine',0,.08)},
+ poke_boat:()=>{tone(300,.12,.3,'sine',620);noise(.16,.16,1800,700)},poke:()=>tone(392,.08,.22,T,330)};
+[0,1,2].forEach(i=>CUES['win_hit_'+i]=()=>{tone(SC[i*2],.3,.26,T);thump(110+i*20,.14,.4);noise(.07,.22,1500+i*500)});
+SC.forEach((f,i)=>CUES['note_'+i]=()=>tone(f,.09,.18,T));
+// Music is cut from the second time round, so every note that rings over the end is already in the beginning.
+const BARS=n=>n*64*STEP,LOOPS={music:{len:BARS(4),set(){U=2;art=null}},music_win:{len:BARS(1),set(){U=2;art={}}},
+ music_busy:{len:BARS(1),steps:t=>play(shk(),.12,t+STEP/2)},music_alarm:{len:BARS(1),steps:(t,i)=>i%2===0&&play(kck(),.34,t)},hiss:{len:2}};
+const SR=44100;
+function graph(sec){ac=new OfflineAudioContext(1,Math.ceil(SR*sec),SR);mv={};out=ac.createGain();out.gain.value=.8;const cp=ac.createDynamicsCompressor(),lp=ac.createBiquadFilter();lp.frequency.value=18000;out.connect(lp).connect(cp).connect(ac.destination);
+ nb=ac.createBuffer(1,SR,SR);const d=nb.getChannelData(0);for(let i=0;i<SR;i++)d[i]=R()*2-1;mb=ac.createGain();mb.gain.value=.11;mb.connect(out)}
+async function save(name,x){let pk=0,e=0;for(const s of x){pk=Math.max(pk,Math.abs(s));e+=s*s}const b=new DataView(new ArrayBuffer(44+x.length*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');b.setUint32(4,36+x.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,SR,true);b.setUint32(28,SR*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,x.length*2,true);
+ x.forEach((s,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,s))*32767,true));await fetch('/save?n='+name+'&info='+encodeURIComponent((x.length/SR).toFixed(2)+'s peak '+pk.toFixed(2)+' rms '+(10*Math.log10(e/x.length)).toFixed(0)),{method:'POST',body:b.buffer})}
+async function run(){
+ for(const n in CUES){graph(2.6);ac.suspend(.5).then(()=>{CUES[n]();ac.resume()}); /* the compressor needs a moment to settle */const x=(await ac.startRendering()).getChannelData(0);let s=SR*.45|0,e=x.length-1;while(Math.abs(x[s])<.0005)s++;while(Math.abs(x[e])<.0005)e--;const y=x.slice(Math.max(0,s-20),e);for(let i=0;i<100;i++)y[y.length-1-i]*=i/100;await save(n,y)}
+ for(const n in LOOPS){const o=LOOPS[n],t0=.1;graph(o.len*2+t0+1);
+  if(n==='hiss'){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;s.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=.6;g.gain.value=.08;s.connect(f).connect(g).connect(out);s.start()}
+  else if(o.steps)for(let i=0;i<128;i++)o.steps(t0+i*STEP+(i%2?.022:0),i%8);else{o.set();mI=0;mNext=t0;music(t0+o.len*2-.001)}
+  const x=(await ac.startRendering()).getChannelData(0),k=Math.round((t0+.006+o.len)*SR);await save(n,x.slice(k,k+Math.round(o.len*SR)))}
+ await fetch('/done')}
+run().catch(e=>fetch('/done?'+encodeURIComponent(e.stack)));
+</script>
