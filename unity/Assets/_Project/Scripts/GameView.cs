@@ -14,8 +14,8 @@ namespace SandTilt
         public ToyPalette Palette; public SoundBank Bank; public Hud HudPrefab;
         public Camera View;
 
-        internal const float Pitch = 62f, StepX = 1.3f, StepZ = 1.34f, BeltZ = 5.6f, BeltTop = .4f, TrayScale = .93f, BeltScale = .84f, SeatSize = .86f, BeltTilt = 24f, TrayTilt = 14f, SleepTilt = 8f;
-        internal const float PlayMiddle = 4.3f, WinMiddle = 8.95f, TunnelX = 3.38f, PadStep = (float)(Game.Loop / 25) * SandBoard.Cell, SeatTop = BeltTop + .04f;
+        internal const float Pitch = 62f, StepX = 1.3f, StepZ = 1.34f, BeltZ = 5.6f, BeltTop = .4f, TrayScale = .93f, BeltScale = .84f, SeatSize = .86f, BeltTilt = 12f, TrayTilt = 14f, SleepTilt = 8f;
+        internal const float PlayMiddle = 4.3f, WinMiddle = 8.95f, TunnelX = 3.38f, PadStep = (float)(Game.Loop / 25) * SandBoard.Cell, SeatTop = BeltTop - .115f; // the bucket leans back, so it sinks into its seat until the front edge is in too
         internal static readonly Quaternion ToCamera = Quaternion.Euler(Pitch, 0, 0);
 
         /// <summary>What the view remembers about one bucket.</summary>
@@ -309,7 +309,7 @@ namespace SandTilt
 
         void OnBelt(Piece v, int slot, float dt)
         {
-            var b = v.Pail; var look = v.Look; Vector3 end = new Vector3(SlotX(slot), SeatTop + sag.X, BeltZ - .09f); v.Flip = look.Turn = 0f;
+            var b = v.Pail; var look = v.Look; Vector3 end = new Vector3(SlotX(slot), SeatTop + sag.X, BeltZ - .03f); v.Flip = look.Turn = 0f;
             if (b.Flying <= 0) { look.Position = end; look.Tilt = BeltTilt; look.Scale = BeltScale; look.Lean = b.Count > 0 && Game.State == GameState.Play ? Mathf.Sin(clock * 38f) * .012f * (float)b.Share : 0f; return; }
             int gone = b.FlightTime - b.Flying;
             if (gone < b.SlideTime) // first a quick slide through the empty cells to the head of the tray

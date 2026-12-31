@@ -53,7 +53,7 @@ namespace SandTilt
         void OnDestroy() { Destroy(mouth); Destroy(tongue); }
 
         /// <summary>Height of the sand surface above the base, for grains to land on.</summary>
-        public float SandLevel => Mathf.Lerp(.1f, .84f, Fill);
+        public float SandLevel => Mathf.Lerp(.22f, .84f, Fill);
 
         public void Tick(float dt)
         {

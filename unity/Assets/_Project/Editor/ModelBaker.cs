@@ -68,7 +68,7 @@ namespace SandTilt.EditorTools
                 new ToyMesh.Corner(0f, .03f, 0, .8f), new ToyMesh.Corner(.3f, .03f, .012f, .85f), new ToyMesh.Corner(.32f, 0f, .012f, .85f),
                 new ToyMesh.Corner(BaseRadius, 0f, .07f, .9f), new ToyMesh.Corner(WallRadius, WallTop, .015f, .8f),
                 new ToyMesh.Corner(.575f, .69f, .05f), new ToyMesh.Corner(.6f, .9f, .07f), new ToyMesh.Corner(.465f, .9f, .05f),
-                new ToyMesh.Corner(.44f, .62f, .1f, .72f), new ToyMesh.Corner(.39f, .07f, .06f, .42f), new ToyMesh.Corner(0f, .07f, 0, .4f),
+                new ToyMesh.Corner(.44f, .62f, .1f, .72f), new ToyMesh.Corner(.404f, .22f, .06f, .42f), new ToyMesh.Corner(0f, .22f, 0, .4f),
             }, 64);
             sandMesh = ToyMesh.Lathe("Sand", new[] { new ToyMesh.Corner(1f, 0f, 0), new ToyMesh.Corner(.6f, .62f, .9f), new ToyMesh.Corner(0f, 1f, 0) }, 40, 8);
             lidMesh = ToyMesh.Lathe("Lid", new[]
