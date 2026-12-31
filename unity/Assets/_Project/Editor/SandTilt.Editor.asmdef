@@ -1,0 +1,1 @@
+{ "name": "SandTilt.Editor", "rootNamespace": "SandTilt.EditorTools", "references": ["SandTilt", "SandTilt.Rules", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"], "includePlatforms": ["Editor"] }

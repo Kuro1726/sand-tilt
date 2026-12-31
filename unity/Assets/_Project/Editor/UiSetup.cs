@@ -1,0 +1,156 @@
+using SandTilt.Rules;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace SandTilt.EditorTools
+{
+    /// <summary>
+    /// Lays out the menu prefabs and the Loading scene the first time. After that they are ordinary assets to edit by hand:
+    /// they are only made again through the menu "Sand Tilt/Reset menus to the original layout".
+    /// </summary>
+    public static class UiSetup
+    {
+        const string Root = "Assets/_Project/", PanelPath = Root + "Prefabs/UI/PausePanel.prefab", HudPath = Root + "Prefabs/UI/Hud.prefab"; public const string LoadingPath = Root + "Scenes/Loading.unity";
+        static readonly Color Cream = new Color32(0xff, 0xf4, 0xdc, 255), Ink = new Color32(0x3a, 0x22, 0x5e, 255), Edge = new Color32(0x24, 0x18, 0x40, 255);
+        static Font font;
+
+        public static Hud HudPrefab()
+        {
+            if (AssetDatabase.LoadAssetAtPath<Hud>(HudPath) == null || AssetDatabase.LoadAssetAtPath<SceneAsset>(LoadingPath) == null) Reset();
+            return AssetDatabase.LoadAssetAtPath<Hud>(HudPath);
+        }
+
+        [MenuItem("Sand Tilt/Reset menus to the original layout")]
+        public static void Reset()
+        {
+            System.IO.Directory.CreateDirectory(Root + "Prefabs/UI"); font = AssetDatabase.LoadAssetAtPath<Font>(Root + "Fonts/Nunito-Black.ttf");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var panel = MakePanel(); PrefabUtility.SaveAsPrefabAssetAndConnect(panel, PanelPath, InteractionMode.AutomatedAction); Object.DestroyImmediate(panel);
+            var hud = MakeHud(); PrefabUtility.SaveAsPrefabAsset(hud, HudPath); Object.DestroyImmediate(hud);
+            MakeLoading(scene);
+        }
+
+        // ---- the pause window
+        static GameObject MakePanel()
+        {
+            var root = Rect("PausePanel", null); Stretch(root); var p = root.gameObject.AddComponent<PausePanel>();
+            var dim = Picture("Dim", root, null, Vector2.zero, Vector2.zero); Stretch(dim.rectTransform); dim.color = new Color32(0x17, 0x0c, 0x2e, 200); dim.raycastTarget = true; p.Dim = dim.gameObject.AddComponent<CanvasGroup>();
+            var card = Rect("Card", root); card.sizeDelta = new Vector2(560, 748); card.anchoredPosition = new Vector2(0, -44); p.Card = card;
+            var frame = Picture("Frame", card, "panel", Vector2.zero, Vector2.zero, true); Stretch(frame.rectTransform); frame.raycastTarget = true;
+
+            p.Sleeper = Picture("Sleeping bucket", card, "bucket_yellow_asleep", new Vector2(0, 416), new Vector2(214, 214)).rectTransform; p.Sleeper.pivot = new Vector2(.5f, .18f); p.Sleeper.anchoredPosition = new Vector2(0, 392);
+            var snores = Rect("Snores", card); snores.anchoredPosition = new Vector2(0, 470); p.Snores = new RectTransform[3];
+            for (int i = 0; i < 3; i++) p.Snores[i] = Words("z", snores, "z", 44, Cream, Vector2.zero, new Vector2(60, 60)).rectTransform;
+            var plate = Picture("Title plate", card, "plate", new Vector2(0, 340), new Vector2(392, 104), true); p.Title = Words("Title", plate.rectTransform, p.MainTitle, 48, Color.white, new Vector2(0, 5), new Vector2(360, 80), true);
+
+            var main = Page("Main page", card); p.MainPage = main.gameObject;
+            p.Resume = Key("Resume", main, "btn_orange", "Chơi tiếp", 46, Color.white, new Vector2(0, 206), new Vector2(424, 122), "ic_play");
+            p.Restart = Key("Restart", main, "btn_purple", "Chơi lại", 40, Color.white, new Vector2(0, 80), new Vector2(424, 104), "ic_restart");
+            p.Trays = Key("Trays", main, "btn_purple", "Khay xô", 40, Color.white, new Vector2(0, -36), new Vector2(424, 104), "ic_tray");
+            p.Sound = Toggle("Sound", main, -146, "Tiếng", "ic_sound"); p.Music = Toggle("Music", main, 0, "Nhạc", "ic_music"); p.Buzz = Toggle("Vibration", main, 146, "Rung", "ic_buzz");
+
+            var trays = Page("Tray page", card); p.TrayPage = trays.gameObject; p.TrayChoices = new Button[Level.All.Length];
+            for (int i = 0; i < p.TrayChoices.Length; i++) p.TrayChoices[i] = Key("Tray " + (i + 1), trays, "btn_purple", Level.All[i].Name, 36, Color.white, new Vector2(0, 224 - i * 94), new Vector2(424, 88));
+            p.Back = Key("Back", trays, "btn_cream", "Quay lại", 34, Ink, new Vector2(0, -258), new Vector2(270, 88), "ic_back"); p.Footer = Words("Version", root, "", 22, new Color(1, 1, 1, .55f), new Vector2(0, -452), new Vector2(500, 34));
+            p.Plain = Art("btn_purple"); p.Chosen = Art("btn_orange"); trays.gameObject.SetActive(false); return root.gameObject;
+        }
+
+        static RectTransform Page(string name, RectTransform card) { var r = Rect(name, card); r.sizeDelta = new Vector2(500, 660); return r; }
+
+        static ToyToggle Toggle(string name, RectTransform parent, float x, string words, string icon)
+        {
+            var holder = Rect(name, parent); holder.anchoredPosition = new Vector2(x, -176); holder.sizeDelta = new Vector2(130, 160); var b = Key("Key", holder, "btn_teal", null, 0, Color.white, Vector2.zero, new Vector2(124, 116), icon);
+            var t = holder.gameObject.AddComponent<ToyToggle>(); t.Button = b; t.Face = b.image; t.Icon = b.transform.Find("Icon").GetComponent<Image>(); t.Icon.rectTransform.sizeDelta = new Vector2(68, 68); t.Icon.rectTransform.anchoredPosition = new Vector2(0, 5);
+            t.Label = Words("Label", holder, words, 27, Color.white, new Vector2(0, -80), new Vector2(130, 36)); t.FaceOn = Art("btn_teal"); t.FaceOff = Art("btn_off"); t.IconOn = Art(icon); t.IconOff = Art(icon + "_off"); return t;
+        }
+
+        // ---- the screen during a round
+        static GameObject MakeHud()
+        {
+            var root = CanvasRoot("Hud", out var canvas); var h = root.gameObject.AddComponent<Hud>(); h.Canvas = canvas;
+            h.Numbers = new Text[Game.Slots]; for (int i = 0; i < Game.Slots; i++) h.Numbers[i] = Words("Percent " + (i + 1), root, "", 25, Color.white, Vector2.zero, new Vector2(110, 40), true);
+            // "KẸT RỒI!" falls in letter by letter, so every letter is its own part.
+            h.Stuck = Rect("Stuck", root); const string stuck = "KẸT RỒI!"; float[] w = { 66, 60, 60, 26, 66, 74, 30, 30 }; float all = 0; foreach (float f in w) all += f; float x = -all / 2; var letters = new System.Collections.Generic.List<RectTransform>();
+            for (int i = 0; i < stuck.Length; i++) { if (stuck[i] != ' ') { var t = Words(stuck[i].ToString(), h.Stuck, stuck[i].ToString(), 94, new Color32(0xff, 0xe6, 0xd6, 255), new Vector2(x + w[i] / 2, 0), new Vector2(150, 160), true, 6f); t.GetComponent<Outline>().effectColor = new Color32(0x5a, 0x14, 0x20, 255); letters.Add(t.rectTransform); } x += w[i]; }
+            h.StuckLetters = letters.ToArray(); h.Stuck.gameObject.SetActive(false);
+
+            var safe = Rect("Safe area", root); Stretch(safe); safe.gameObject.AddComponent<SafeArea>();
+            h.Pause = Key("Pause", safe, "btn_corner", null, 0, Color.white, new Vector2(-58, -54), new Vector2(84, 84), "ic_pause"); var pause = (RectTransform)h.Pause.transform; pause.anchorMin = pause.anchorMax = Vector2.one; var icon = (RectTransform)pause.Find("Icon"); icon.anchoredPosition = Vector2.zero; icon.sizeDelta = new Vector2(50, 50); icon.GetComponent<Image>().color = Cream;
+            var again = Rect("Again", safe); again.anchorMin = again.anchorMax = new Vector2(.5f, 0); again.anchoredPosition = new Vector2(0, 190); h.Again = Key("Key", again, "btn_orange", "Chơi lại", 42, Color.white, Vector2.zero, new Vector2(330, 116), "ic_restart"); h.Again.gameObject.SetActive(false);
+            var panel = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PanelPath), root); Stretch((RectTransform)panel.transform); h.Panel = panel.GetComponent<PausePanel>(); return root.gameObject;
+        }
+
+        // ---- the first screen
+        static void MakeLoading(UnityEngine.SceneManagement.Scene scene)
+        {
+            var cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>(); cam.tag = "MainCamera"; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color32(0x54, 0x40, 0x7f, 255); cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            var root = CanvasRoot("Loading screen", out var canvas); canvas.sortingOrder = 100; var l = root.gameObject.AddComponent<LoadingScreen>(); l.Canvas = canvas;
+            var on = Rect("Cover", root); Stretch(on); l.Cover = on.gameObject.AddComponent<CanvasGroup>();
+            // The painting always fills the screen; on a wide screen its top and bottom are cropped.
+            l.Scenery = Rect("Scenery", on); Stretch(l.Scenery); var back = Picture("Painting", l.Scenery, "loading_beach", Vector2.zero, Vector2.zero); back.raycastTarget = true; l.Painting = back;
+            // Name, bucket and bar sit at a share of the height, so a tall phone spreads them out instead of leaving a gap.
+            var top = At("Name place", on, .815f); var middle = At("Bucket place", on, .467f); var bottom = At("Bar place", on, .098f);
+            l.Rays = Picture("Sunbeams", middle, "rays", new Vector2(0, 60), new Vector2(1500, 1500)).rectTransform; l.Rays.GetComponent<Image>().color = new Color(1f, .95f, .8f, .2f);
+            Picture("Light", middle, "glow", new Vector2(0, 40), new Vector2(1050, 1000)).color = new Color32(0xff, 0xf0, 0xc8, 150);
+            // The gang, far ones first: sprite, place of the feet, size, height of the hop.
+            (string art, Vector2 feet, float size, float hop)[] gang = { ("friend_yellow", new Vector2(-222, 52), 276, 96), ("friend_teal", new Vector2(208, -122), 338, 150), ("friend_coral", new Vector2(208, -372), 372, 46) };
+            l.Friends = new RectTransform[3]; l.FriendShadows = new RectTransform[3]; l.Heights = new float[3]; RectTransform coral = null;
+            for (int i = 0; i < 3; i++)
+            {
+                var g = gang[i]; var spot = Rect(g.art, middle); spot.anchoredPosition = g.feet; spot.sizeDelta = Vector2.zero; if (i == 2) coral = spot; l.Heights[i] = g.hop;
+                l.FriendShadows[i] = Picture("Shadow", spot, "glow", new Vector2(0, 2), new Vector2(g.size * 1.05f, g.size * .27f)).rectTransform; l.FriendShadows[i].GetComponent<Image>().color = new Color32(0x5a, 0x24, 0x1c, 235);
+                var f = Picture("Body", spot, g.art, Vector2.zero, new Vector2(g.size, g.size)).rectTransform; f.pivot = new Vector2(.5f, .08f); f.anchoredPosition = Vector2.zero; l.Friends[i] = f;
+            }
+            l.Shadow = Picture("Shadow", middle, "glow", new Vector2(-110, -318), new Vector2(660, 180)).rectTransform; l.Shadow.GetComponent<Image>().color = new Color32(0x5a, 0x24, 0x1c, 255);
+            Picture("Contact", l.Shadow, "glow", new Vector2(0, -12), new Vector2(500, 90)).color = new Color32(0x4a, 0x1a, 0x18, 255);
+            l.Hero = Picture("Hero", middle, "hero", Vector2.zero, new Vector2(580, 580)).rectTransform; l.Hero.pivot = new Vector2(.5f, .08f); l.Hero.sizeDelta = new Vector2(580, 580); l.Hero.GetComponent<Image>().preserveAspect = true; var stand = At("Feet", middle, .5f); stand.anchoredPosition = new Vector2(-110, -322); l.Hero.SetParent(stand, false); coral.SetAsLastSibling();
+            var laugh = Picture("Laughing", l.Hero, "hero_laugh", Vector2.zero, Vector2.zero); Stretch(laugh.rectTransform); laugh.preserveAspect = true; l.Laugh = laugh.gameObject; l.Laugh.SetActive(false);
+            Color[] sand = { new Color32(0x1f, 0xb3, 0xba, 255), new Color32(0xff, 0xc8, 0x3d, 255), new Color32(0xee, 0x4a, 0x33, 255) }; l.Grains = new RectTransform[34]; var pour = Rect("Pouring sand", middle); pour.anchoredPosition = new Vector2(0, 300);
+            for (int i = 0; i < l.Grains.Length; i++) { var g = Picture("Grain", pour, null, Vector2.zero, Vector2.one * (8 + i % 4 * 2)); g.color = sand[i % 3]; l.Grains[i] = g.rectTransform; }
+            l.Logo = Rect("Logo", top); Picture("Name", l.Logo, "logo", Vector2.zero, new Vector2(558, 360)); var hat = Picture("Hat", l.Logo, "bucket_teal_asleep", new Vector2(214, 138), new Vector2(190, 190)).rectTransform; hat.localRotation = Quaternion.Euler(0, 0, -24f);
+            top.SetAsLastSibling(); // the sand comes out from behind the name
+            l.Foot = Rect("Foot", bottom).gameObject.AddComponent<CanvasGroup>(); var foot = (RectTransform)l.Foot.transform; l.Words = Words("Words", foot, "ĐANG TẢI...", 36, Color.white, new Vector2(0, 54), new Vector2(400, 50), true, 3f);
+            Picture("Bar", foot, "bar", Vector2.zero, new Vector2(460, 48), true); var hole = Picture("Bar hole", foot, "bar_mask", Vector2.zero, new Vector2(444, 32), true); hole.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            l.Bar = Picture("Sand", hole.rectTransform, "bar_sand", Vector2.zero, new Vector2(444, 32)); l.Bar.type = Image.Type.Filled; l.Bar.fillMethod = Image.FillMethod.Horizontal; l.Bar.fillAmount = .07f; l.Version = Words("Version", foot, "", 22, Color.white, new Vector2(0, -50), new Vector2(200, 30), true, 2f);
+            EditorSceneManager.SaveScene(scene, LoadingPath);
+        }
+
+        // ---- building blocks
+        static Sprite Art(string name) { var s = AssetDatabase.LoadAssetAtPath<Sprite>(Root + "Art/UI/" + name + ".png"); if (s == null) Debug.LogError("Exception: missing picture " + name); return s; }
+        static RectTransform Rect(string name, Transform parent) { var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>(); r.gameObject.layer = 5; if (parent != null) r.SetParent(parent, false); return r; }
+        static RectTransform At(string name, RectTransform parent, float height) { var r = Rect(name, parent); r.anchorMin = r.anchorMax = new Vector2(.5f, height); r.sizeDelta = Vector2.zero; return r; }
+        static void Stretch(RectTransform r) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
+
+        static RectTransform CanvasRoot(string name, out Canvas canvas)
+        {
+            var o = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); o.layer = 5; canvas = o.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var s = o.GetComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(720, 1280); s.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; return (RectTransform)o.transform;
+        }
+
+        static Image Picture(string name, RectTransform parent, string art, Vector2 at, Vector2 size, bool sliced = false)
+        {
+            var i = Rect(name, parent).gameObject.AddComponent<Image>(); i.rectTransform.anchoredPosition = at; i.rectTransform.sizeDelta = size; if (art != null) i.sprite = Art(art); if (sliced) i.type = Image.Type.Sliced; i.raycastTarget = false; return i;
+        }
+
+        static Text Words(string name, RectTransform parent, string s, int size, Color color, Vector2 at, Vector2 box, bool outline = false, float edge = 2.5f)
+        {
+            var t = Rect(name, parent).gameObject.AddComponent<Text>(); t.rectTransform.anchoredPosition = at; t.rectTransform.sizeDelta = box; t.font = font; t.fontSize = size; t.text = s; t.color = color; t.alignment = TextAnchor.MiddleCenter; t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
+            if (outline) { var o = t.gameObject.AddComponent<Outline>(); o.effectColor = Edge; o.effectDistance = new Vector2(edge, -edge); if (edge > 5f) { var more = t.gameObject.AddComponent<Outline>(); more.effectColor = new Color32(0x5a, 0x14, 0x20, 255); more.effectDistance = new Vector2(edge * .5f, edge * .5f); } } return t;
+        }
+
+        static Button Key(string name, RectTransform parent, string art, string words, int size, Color ink, Vector2 at, Vector2 box, string icon = null)
+        {
+            var face = Picture(name, parent, art, at, box, true); face.raycastTarget = true; var b = face.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.navigation = new Navigation { mode = Navigation.Mode.None }; face.gameObject.AddComponent<ToyButton>(); float wide = 0f;
+            if (words != null)
+            {
+                var t = Words("Label", face.rectTransform, words, size, ink, new Vector2(0, 5), box); var soft = t.gameObject.AddComponent<Shadow>(); soft.effectColor = ink == Ink ? new Color(1, 1, 1, .6f) : new Color(.12f, .04f, .25f, .45f); soft.effectDistance = new Vector2(0, -3); wide = t.preferredWidth;
+                if (icon != null) t.rectTransform.anchoredPosition = new Vector2(size * .62f, 5);
+            }
+            if (icon != null) { float s = words != null ? size * 1.15f : 60; var i = Picture("Icon", face.rectTransform, icon, new Vector2(words != null ? -wide / 2 - size * .24f : 0, 5), new Vector2(s, s)); i.color = ink; }
+            return b;
+        }
+    }
+}
