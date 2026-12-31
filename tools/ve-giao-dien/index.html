@@ -1,0 +1,99 @@
+<meta charset="utf-8"><style>@font-face{font-family:N;src:url(/Fonts/Nunito-Black.ttf)}</style><script>
+// Everything is drawn at twice the size of the 720-wide layout, so it stays sharp on a 1440-wide phone.
+const INK='#2b1d49',CREAM='#f6e6c4',C={teal:'#1fb3ba',yellow:'#ffc83d',red:'#ee4a33',purple:'#8f5fdc',orange:'#ff9a2e'};
+let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const mix=(a,b,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)),x=p(a),y=p(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const lite=(c,t)=>mix(c,'#ffffff',t),dark=(c,t)=>mix(c,'#1a0d38',t);
+const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')};
+const rr=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
+const all=[];const save=(n,g)=>all.push([n,g.canvas]);
+
+// A thick plastic key: dark edge, darker lip below, light falling from above, one soft shine.
+function key(w,h,r,c,{lip=16,edge=7}={}){const g=make(w,h);
+ rr(g,0,0,w,h,r);g.fillStyle=INK;g.fill();
+ rr(g,edge,edge,w-2*edge,h-2*edge,r-edge);g.fillStyle=dark(c,.38);g.fill();
+ const H=h-2*edge-lip;let q=g.createLinearGradient(0,edge,0,edge+H);q.addColorStop(0,lite(c,.26));q.addColorStop(.5,c);q.addColorStop(1,dark(c,.1));
+ rr(g,edge,edge,w-2*edge,H,r-edge);g.fillStyle=q;g.fill();
+ g.save();rr(g,edge,edge,w-2*edge,H,r-edge);g.clip();g.lineWidth=7;g.strokeStyle='rgba(255,255,255,.42)';rr(g,edge+1,edge+3,w-2*edge-2,H+30,r-edge);g.stroke();g.restore();
+ return g}
+for(const [n,c] of [['orange',C.orange],['purple','#7d62b8'],['cream','#ffeecb'],['teal',C.teal]])save('btn_'+n,key(160,176,56,c));
+// Switched off: the key is pressed in, so light comes from the other side.
+{const g=make(160,176);rr(g,0,0,160,176,56);g.fillStyle=INK;g.fill();rr(g,7,7,146,162,49);g.fillStyle='#3b2c60';g.fill();g.save();g.clip();g.lineWidth=16;g.strokeStyle='rgba(0,0,0,.28)';rr(g,3,5,154,190,52);g.stroke();g.restore();save('btn_off',g)}
+{const g=make(176,176);rr(g,0,0,176,176,60);g.fillStyle='rgba(30,18,56,.92)';g.fill();rr(g,6,6,164,164,54);g.fillStyle='#43326b';g.fill();g.save();g.clip();g.lineWidth=6;g.strokeStyle='rgba(255,255,255,.2)';rr(g,7,9,162,200,53);g.stroke();g.restore();save('btn_corner',g)}
+
+// The panel is framed like the picture in the game.
+{const g=make(320,360);g.save();g.shadowColor='rgba(20,8,44,.55)';g.shadowBlur=26;g.shadowOffsetY=14;rr(g,30,20,260,300,76);g.fillStyle=INK;g.fill();g.restore();
+ rr(g,37,27,246,286,69);g.fillStyle='#d3bd92';g.fill();rr(g,37,27,246,276,69);g.fillStyle=CREAM;g.fill();g.save();g.clip();g.lineWidth=6;g.strokeStyle='rgba(255,255,255,.8)';rr(g,38,30,244,300,68);g.stroke();g.restore();
+ rr(g,59,49,202,232,50);g.fillStyle='#3b2b62';g.fill();rr(g,59,57,202,224,50);let q=g.createLinearGradient(0,57,0,281);q.addColorStop(0,'#6a529e');q.addColorStop(1,'#5a4489');g.fillStyle='#614a93';g.fill();save('panel',g)}
+save('plate',key(200,200,60,C.teal,{lip:18,edge:8}));
+{const g=make(240,72);rr(g,0,0,240,72,36);g.fillStyle=INK;g.fill();rr(g,8,8,224,56,28);g.fillStyle='#3a2a62';g.fill();g.save();g.clip();g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,240,18);g.restore();save('bar',g)}
+
+// Loose sand in layers with a wavy edge: used for the loading bar and the letters of the name.
+function sand(g,w,h,cell,rows,tall){for(let y=0;y<h;y+=cell)for(let x=0;x<w;x+=cell){const wave=Math.sin(x/w*9)*.045+Math.sin(x/w*23+2)*.02,t=(tall?x/w:y/h)+(tall?Math.sin(y/h*5)*.02:wave)+(rnd()-.5)*.03,k=rows[Math.max(0,Math.min(rows.length-1,Math.floor(t*rows.length)))],s=rnd();g.fillStyle=s<.5?lite(k,s*.36):dark(k,(s-.5)*.34);g.fillRect(x,y,cell,cell)}}
+{const g=make(1000,56);sand(g,1000,56,7,[C.teal,C.yellow,C.red,C.purple],true);let q=g.createLinearGradient(0,0,0,56);q.addColorStop(0,'rgba(255,255,255,.45)');q.addColorStop(.4,'rgba(255,255,255,0)');q.addColorStop(1,'rgba(30,0,60,.3)');g.fillStyle=q;g.fillRect(0,0,1000,56);save('bar_sand',g)}
+{const g=make(1000,56);rr(g,0,0,1000,56,28);g.fillStyle='#fff';g.fill();save('bar_mask',g)}
+
+{const g=make(256,256);let q=g.createRadialGradient(128,128,0,128,128,128);for(let i=0;i<=8;i++)q.addColorStop(i/8,'rgba(255,255,255,'+(1-i/8)**2+')');g.fillStyle=q;g.fillRect(0,0,256,256);save('glow',g)}
+{const g=make(1024,1024);g.translate(512,512);for(let i=0;i<14;i++){g.rotate(Math.PI/7);const q=g.createLinearGradient(0,0,0,-512);q.addColorStop(0,'rgba(255,255,255,.9)');q.addColorStop(.35,'rgba(255,255,255,.5)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.beginPath();g.moveTo(0,0);g.lineTo(-58,-512);g.lineTo(58,-512);g.fill()}save('rays',g)}
+// Icons share one line weight and one optical size.
+function icon(n,f){const g=make(128,128);g.translate(64,64);g.lineWidth=13;g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#fff';f(g);save('ic_'+n,g)}
+const poly=(g,p)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.stroke();g.fill()};
+const line=(g,...p)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+const slash=g=>{g.globalCompositeOperation='destination-out';g.lineWidth=34;line(g,[-40,-40],[40,40]);g.globalCompositeOperation='source-over';g.lineWidth=13;line(g,[-42,-42],[42,42])};
+const speaker=g=>{poly(g,[[-42,-12],[-26,-12],[-6,-30],[-6,30],[-26,12],[-42,12]]);for(const r of [20,40]){g.beginPath();g.arc(2,0,r,-.8,.8);g.stroke()}};
+const note=g=>{line(g,[-18,30],[-18,-32],[32,-42],[32,20]);for(const [x,y] of [[-30,32],[20,22]]){g.beginPath();g.ellipse(x,y,14,11,-.3,0,7);g.fill()}};
+const buzz=g=>{g.beginPath();g.roundRect(-19,-38,38,76,10);g.stroke();for(const s of [-1,1]){line(g,[s*37,-17],[s*37,17]);line(g,[s*55,-7],[s*55,7])}};
+icon('pause',g=>{for(const x of [-19,19]){g.beginPath();g.roundRect(x-11,-34,22,68,9);g.fill()}});
+icon('play',g=>poly(g,[[-20,-30],[34,0],[-20,30]]));
+icon('restart',g=>{g.lineWidth=14;g.beginPath();const e=-1.05,r=34;g.arc(0,3,r,.05,e+Math.PI*2);g.stroke();g.translate(r*Math.cos(e),3+r*Math.sin(e));g.rotate(e+Math.PI/2);g.lineWidth=8;poly(g,[[-6,-20],[-6,20],[24,0]])});
+icon('back',g=>{g.lineWidth=15;line(g,[14,-32],[-20,0],[14,32])});
+icon('tray',g=>{for(const x of [-25,25])for(const y of [-25,25]){g.beginPath();g.roundRect(x-19,y-19,38,38,10);g.fill()}});
+for(const [n,f] of [['sound',speaker],['music',note],['buzz',buzz]]){icon(n,f);icon(n+'_off',g=>{f(g);slash(g)})}
+
+// The name: thick toy letters filled with the four sands of the game.
+function name(W,H,lines){const g=make(W,H),shape=(c,o,style,grow)=>{for(const L of lines){let x=L.x;c.font=L.s+'px N';c.textBaseline='alphabetic';c.lineJoin='round';[...L.t].forEach((ch,i)=>{const w=c.measureText(ch).width;c.save();c.translate(x+w/2,L.y+(L.up?.[i]||0)+o);c.rotate(L.r?.[i]||0);c.textAlign='center';if(grow){c.lineWidth=grow;c.strokeStyle=style;c.strokeText(ch,0,0)}c.fillStyle=style;c.fillText(ch,0,0);c.restore();x+=w+(L.kern?.[i]??L.gap)})}};
+ shape(g,34,'rgba(24,8,52,.35)',74);for(let o=30;o>=0;o-=2)shape(g,o,INK,62);for(let o=20;o>=0;o-=2)shape(g,o,'#cda768',36);shape(g,0,'#fff4d8',36);
+ const f=make(W,H);shape(f,0,'#fff',0);f.globalCompositeOperation='source-in';const s=make(W,H);for(const L of lines){const t=make(W,L.s*.74|0);sand(t,W,t.canvas.height,8,[C.purple,C.red,C.yellow,C.teal]);s.drawImage(t.canvas,0,L.y-L.s*.72)}
+ f.drawImage(s.canvas,0,0);
+ // a lit upper edge and a shaded lower edge, cut from the letters themselves
+ for(const [dy,col] of [[7,'rgba(255,255,255,.6)'],[-7,'rgba(40,0,70,.32)']]){const e=make(W,H);shape(e,0,col,0);e.globalCompositeOperation='destination-out';shape(e,dy,'#000',0);f.globalCompositeOperation='source-over';f.drawImage(e.canvas,0,0)}
+ g.drawImage(f.canvas,0,0);return g}
+const img=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error(u));i.src=u});
+async function run(){await document.fonts.load('80px N');
+ save('logo',name(1240,800,[{t:'SAND',s:370,x:62,y:350,gap:2,r:[-.05,.02,-.02,.05],up:[10,0,0,10]},{t:'TILT',s:370,x:206,y:690,gap:8,kern:[8,8,-34,0],r:[-.04,.0,.03,.16],up:[0,0,0,-6]}]));
+ const B={};for(const k of ['teal','yellow','red','purple'])for(const s of ['awake','asleep'])B[k+s]=await img('/Art/UI/bucket_'+k+'_'+s+'.png');
+ // Paintings (goc/loi-ta.md holds the words they were painted from).
+ let g=make(768,1365),p=await img('/goc/beach.jpg');g=make(p.width,p.height);g.drawImage(p,0,0);save('loading_beach',g);
+ // The bucket was painted on pure green. Green that is stronger than red and blue is background; what is left of it on the edge is taken out.
+ let box=null;for(const face of ['hero','hero_laugh']){p=await img('/goc/'+face+'.jpg');g=make(p.width,p.height);g.drawImage(p,0,0);{const d=g.getImageData(0,0,p.width,p.height),x=d.data;let T=1e9,L=1e9,Q=0,W=0;
+  for(let i=0;i<x.length;i+=4){const m=Math.max(x[i],x[i+2]),over=x[i+1]-m,al=1-Math.max(0,Math.min(1,(over-14)/190));if(over>0){const k=Math.max(al,.05);x[i]=Math.min(255,x[i]/k);x[i+2]=Math.min(255,x[i+2]/k);x[i+1]=Math.min(255,Math.max(0,(x[i+1]-255*(1-al))/k),Math.max(x[i],x[i+2]))}x[i+3]=al<.08?0:al>.95?255:al*255;if(x[i+3]>40){const q=i/4,X=q%p.width,Y=q/p.width|0;T=Math.min(T,Y);Q=Math.max(Q,Y);L=Math.min(L,X);W=Math.max(W,X)}}
+  g.putImageData(d,0,0);box=box||[L,T,W-L+1,Q-T+1];[L,T]=box;const w=box[2],h=box[3],s=1000/h,o=make(1024,1024);o.imageSmoothingQuality='high';o.translate(1024,0);o.scale(-1,1);/* mirrored: the spade then stands between the friends behind */o.drawImage(g.canvas,L,T,w,h,512-w*s/2,12,w*s,1000);save(face,o)}}
+ // The friends are the bucket of the icon in the other colours of the game. One of them borrows the laughing face.
+ {const ic=await img('/goc/icon.jpg'),lf=await img('/goc/hero_laugh.jpg'),N=ic.width;
+ const hsl=(r,g,b)=>{r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;let h=0;if(d)h=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[h*60,d?d/(1-Math.abs(2*l-1)):0,l]};
+ const rgb=(h,s,l)=>{const c=(1-Math.abs(2*l-1))*s,k=n=>{const a=(n+h/30)%12;return 255*(l-c/2*Math.max(-1,Math.min(a-3,9-a,1)))};return[k(0),k(8),k(4)]};
+ const sheet=make(1500,520);sheet.fillStyle='#6fb7c9';sheet.fillRect(0,0,1500,520);let n=0;
+ for(const [name,H,Lt,St,laugh] of [['friend_teal',181,.45,1.15,0],['friend_coral',7,.6,1.5,1],['friend_yellow',43,.6,1.8,0]]){
+  const a=make(N,N);a.drawImage(ic,0,0);
+  if(laugh){const q=make(N,N),m=make(N,N);q.drawImage(lf,300,634,424,8,518-318,380,636,145);q.drawImage(lf,300,636,424,258,518-318,520,636,387);{const v=q.getImageData(0,0,N,N),y=v.data;for(let i=0;i<y.length;i+=4)if(y[i+1]>Math.max(y[i],y[i+2])-6)y[i+3]=y[i]>90&&y[i+1]<y[i]?255:0;q.putImageData(v,0,0)}m.filter='blur(12px)';m.fillStyle='#fff';m.beginPath();m.roundRect(518-302,418,604,480,130);m.fill();q.globalCompositeOperation='destination-in';q.drawImage(m.canvas,0,0);a.drawImage(q.canvas,0,0)}
+  const d=a.getImageData(0,0,N,N),x=d.data,out=new Uint8Array(N*N),st=[];
+  const keep=make(N,N);keep.beginPath();for(const [X,Y] of [[83,119],[113,96],[165,58],[215,39],[250,34],[290,43],[340,63],[380,89],[430,120],[400,150],[100,150]])keep.lineTo((X-6)*2.048,(Y-10)*2.048);keep.fill();const kd=keep.getImageData(0,0,N,N).data;
+  const gold=i=>{if(kd[i*4+3])return false;const [h,s,l]=hsl(x[i*4],x[i*4+1],x[i*4+2]);return h>22&&h<62&&s>.45&&l>.45||l>.9};
+  for(let i=0;i<N;i++)st.push(i,(N-1)*N+i,i*N,i*N+N-1);for(const X of [50,458])st.push(Math.round((185-10)*2.048)*N+Math.round((X-6)*2.048));while(st.length){const i=st.pop();if(out[i]||!gold(i))continue;out[i]=1;const X=i%N;if(X)st.push(i-1);if(X<N-1)st.push(i+1);if(i>=N)st.push(i-N);if(i<N*(N-1))st.push(i+N)}
+  for(let i=0;i<N*N;i++){const j=i*4;let[h,s,l]=hsl(x[j],x[j+1],x[j+2]);const w=h>238&&h<(laugh&&l>.5?346:325)?Math.min(1,s/.3):0;if(w>0){const c=rgb(H,Math.min(1,s*St),Math.pow(l,Math.log(Lt)/Math.log(.56)));for(let k=0;k<3;k++)x[j+k]=x[j+k]*(1-w)+c[k]*w}}
+  a.putImageData(d,0,0);if(laugh)for(const X of [240,796]){const c=a.createRadialGradient(X,690,0,X,690,62);c.addColorStop(0,'rgba(255,150,170,.85)');c.addColorStop(1,'rgba(255,150,170,0)');a.fillStyle=c;a.fillRect(X-62,628,124,124)}
+  const m=make(N,N),md=m.createImageData(N,N);for(let i=0;i<N*N;i++)md.data[i*4+3]=out[i]?0:255;m.putImageData(md,0,0);const m2=make(N,N);m2.filter='blur(2.2px)';m2.drawImage(m.canvas,0,0);const z=m2.getImageData(0,0,N,N);for(let i=3;i<z.data.length;i+=4)z.data[i]=Math.max(0,Math.min(255,(z.data[i]-140)*2.6));m2.putImageData(z,0,0);
+  a.globalCompositeOperation='destination-in';a.drawImage(m2.canvas,0,0);const o=make(512,512);o.imageSmoothingQuality='high';o.drawImage(a.canvas,6,6,500,500);save(name,o);sheet.drawImage(o.canvas,n++*500,4)}
+ window.pals=sheet.canvas}
+ // App icon. Android cuts the two layers to its own shape and only promises the middle two thirds, so the art sits inside that.
+ p=await img('/goc/icon.jpg');g=make(512,512);g.imageSmoothingQuality='high';g.drawImage(p,0,0,512,512);save('icon',g);
+ g=make(432,432);let q=g.createRadialGradient(216,216,0,216,216,300);q.addColorStop(0,'#ffe58a');q.addColorStop(.42,'#ffc84a');q.addColorStop(.62,'#ffb12f');q.addColorStop(1,'#ff9d1c');g.fillStyle=q;g.fillRect(0,0,432,432);save('icon_back',g);
+ {const n=250,o=make(432,432),m=make(432,432);o.imageSmoothingQuality='high';o.drawImage(p,(432-n)/2,(432-n)/2,n,n);m.filter='blur(2px)';m.fillStyle='#fff';m.fillRect((432-n)/2+3,(432-n)/2+3,n-6,n-6);o.globalCompositeOperation='destination-in';o.drawImage(m.canvas,0,0);save('icon_front',o);
+  const s=make(1000,432);s.fillStyle='#ddd';s.fillRect(0,0,1000,432);for(const [i,z] of [[0,300],[1,140],[2,72]]){const X=[180,470,640][i];s.save();s.beginPath();s.arc(X,216,z/2,0,7);s.clip();const k=z/288;for(const c of [all.find(a=>a[0]==='icon_back')[1],o.canvas])s.drawImage(c,X-216*k,216-216*k,432*k,432*k);s.restore()}s.drawImage(all.find(a=>a[0]==='icon')[1],740,110,210,210);window.look=s.canvas}
+ const post=(c,q)=>new Promise(r=>c.toBlob(async b=>{await fetch('/save?'+q,{method:'POST',body:b});r()}));
+ for(const [n,c] of all)await post(c,'n='+n);
+ const o=new URLSearchParams(location.search).get('sheet');if(o){await post(window.pals,'o='+encodeURIComponent(o.replace('.png','-pals.png')));await post(window.look,'o='+encodeURIComponent(o.replace('.png','-icon.png')));const s=make(1800,1500);s.fillStyle='#54407f';s.fillRect(0,0,1800,1500);let x=10,y=10,h=0;for(const [n,c] of [...all,...Object.entries(B)]){const k=/logo/.test(n)?.8:.6,w=c.width*k,t=c.height*k;if(x+w>1800){x=10;y+=h+8;h=0}s.drawImage(c,x,y,w,t);x+=w+8;h=Math.max(h,t)}
+  s.fillStyle='#fff';s.font='44px N';s.fillText('ẠẾỤỬạừiếpơôảạtảổờẹồ TẠM DỪNG Khay xô KẸT RỒI! 60% · v0.6',10,1480);await post(s.canvas,'o='+encodeURIComponent(o))}
+ await fetch('/done')}
+run().catch(e=>fetch('/done?'+encodeURIComponent(e.stack)));
+</script>
