@@ -1,0 +1,43 @@
+using System.Collections;
+using NUnit.Framework;
+using SandTilt.Rules;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace SandTilt.Tests
+{
+    public class PlayThroughTests
+    {
+        /// <summary>From the first screen into the game, then pause, carry on, and start again.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator LoadsThenPausesAndCarriesOn()
+        {
+            SceneManager.LoadScene("Loading"); yield return null; yield return null; Assert.IsTrue(LoadingScreen.Covering); float start = Time.realtimeSinceStartup; GameView view = null;
+            while ((view == null || LoadingScreen.Covering) && Time.realtimeSinceStartup - start < 20f) { view = Object.FindObjectOfType<GameView>(); yield return null; }
+            Assert.IsFalse(LoadingScreen.Covering); Debug.Log($"SOUND loading took {Time.realtimeSinceStartup - start:0.0}s"); yield return new WaitForSeconds(2f); Assert.IsNull(Object.FindObjectOfType<LoadingScreen>(), "loading screen left behind");
+            view.Press(CarefulPlayer.Choose(view.Game)); yield return new WaitForSeconds(1.5f);
+            var panel = view.Hud.Panel; view.Hud.Pause.onClick.Invoke(); yield return new WaitForSeconds(.5f); Assert.IsTrue(panel.gameObject.activeInHierarchy); double still = view.Game.Offset; int left = view.Game.Left;
+            yield return new WaitForSeconds(1f); Assert.AreEqual(still, view.Game.Offset, "the belt moved while paused"); Assert.AreEqual(left, view.Game.Left);
+            panel.Trays.onClick.Invoke(); Assert.IsTrue(panel.TrayPage.activeSelf); panel.StepBack(); Assert.IsTrue(panel.MainPage.activeSelf);
+            panel.Resume.onClick.Invoke(); yield return new WaitForSeconds(1f); Assert.IsFalse(panel.gameObject.activeInHierarchy); Assert.AreNotEqual(still, view.Game.Offset, "the belt must move again");
+            var before = view.Game; view.Hud.Pause.onClick.Invoke(); yield return new WaitForSeconds(.4f); panel.Restart.onClick.Invoke(); yield return new WaitForSeconds(.6f); Assert.AreNotSame(before, view.Game, "a new round");
+        }
+
+        /// <summary>A real Play Mode run: the computer plays, and we listen to what reaches the speaker. Any error in the console fails the test.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheGameMakesCleanSoundWhilePlaying()
+        {
+            SceneManager.LoadScene("Game"); yield return null; yield return null;
+            var view = Object.FindObjectOfType<GameView>(); var heard = new float[1024]; float peak = 0f, start = Time.time, next = 0f; double power = 0; int n = 0, clipped = 0;
+            while (Time.time - start < 20f)
+            {
+                if (Time.time > next) { next = Time.time + .75f; var b = CarefulPlayer.Choose(view.Game); if (b != null) view.Press(b); }
+                AudioListener.GetOutputData(heard, 0); foreach (float x in heard) { peak = Mathf.Max(peak, Mathf.Abs(x)); power += x * x; n++; if (Mathf.Abs(x) >= .999f) clipped++; }
+                yield return null;
+            }
+            Debug.Log($"SOUND peak {peak:0.00} rms {10 * System.Math.Log10(power / n):0.0} dB clipped {clipped} of {n}, sand left {view.Game.Left}");
+            Assert.Less(view.Game.Left, Game.W * Game.H - 500, "sand was collected"); Assert.Greater(peak, .05f, "silent"); Assert.Less(clipped, n / 1000, "crackles");
+        }
+    }
+}
