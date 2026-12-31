@@ -25,7 +25,7 @@ namespace SandTilt.Tests
         public void NoLevelAsksForMoreIceThanThePrefabHas()
         {
             var p = AssetDatabase.LoadAssetAtPath<ToyPalette>("Assets/_Project/Settings/Palette.asset");
-            foreach (var level in Rules.Level.All) foreach (var b in new Rules.Game(level).InTray()) Assert.LessOrEqual(b.Ice, p.IceBlock.Crystals.Length, level.Name);
+            foreach (var level in Rules.Level.All.Concat(Rules.Level.Samples)) foreach (var b in new Rules.Game(level).InTray()) Assert.LessOrEqual(b.Ice, p.IceBlock.Crystals.Length, level.Name);
         }
     }
 }

@@ -29,7 +29,7 @@ namespace SandTilt
         public SandBoard Board { get; private set; }
         public Hud Hud { get; private set; }
         public Sounds Sounds { get; private set; }
-        public int LevelIndex = 4;
+        public int LevelIndex;
         /// <summary>Photo tests have no real screen: they pretend to have a camera hole this tall (share of the height).</summary>
         [System.NonSerialized] public float TestInset;
 
@@ -43,7 +43,7 @@ namespace SandTilt
         // Under the picture a bucket moves with the sand columns; past its edges it speeds up into the tunnel.
         float SlotX(int i) { float c = (float)Game.SlotCell(i), o = c < 0 ? c : c > Game.W ? c - Game.W : 0; return Mathf.Clamp((c + Mathf.Sign(o) * o * o * .083f) * SandBoard.Cell - SandBoard.Wide / 2f, -4.35f, 4.35f); }
 
-        void Awake() { Application.targetFrameRate = 60; LevelIndex = Mathf.Clamp(PlayerPrefs.GetInt("tray", 4), 0, Level.All.Length - 1); Build(); }
+        void Awake() { Application.targetFrameRate = 60; LevelIndex = Mathf.Clamp(PlayerPrefs.GetInt("level", 0), 0, Level.All.Length - 1); Build(); }
 
         void Update()
         {
@@ -70,9 +70,14 @@ namespace SandTilt
             grains = new GameObject("Grains", typeof(SandGrains)) { hideFlags = HideFlags.DontSave }.GetComponent<SandGrains>(); grains.transform.SetParent(set, false); grains.GetComponent<MeshRenderer>().sharedMaterial = p.Grains;
             Board = new SandBoard(set, p); Board.Root.localRotation = ToCamera;
             Sounds = new Sounds(transform, Bank, Application.isPlaying); grains.Bounced = Sounds.Plink;
-            Hud = Instantiate(HudPrefab, transform); Hud.gameObject.hideFlags = HideFlags.DontSave; Hud.Bind(View, Sounds, () => Begin(true), n => { LevelIndex = n; PlayerPrefs.SetInt("tray", n); Begin(true); });
+            Hud = Instantiate(HudPrefab, transform); Hud.gameObject.hideFlags = HideFlags.DontSave; Hud.Bind(View, Sounds, () => Begin(true), Onward, GoTo);
             waiting = LoadingScreen.Covering; Begin(false);
         }
+
+        void GoTo(int level) { LevelIndex = level; PlayerPrefs.SetInt("level", level); Begin(true); }
+        /// <summary>The button under a finished round: on to the next level after a win, or the same one again.</summary>
+        void Onward() { if (HasNext) GoTo(LevelIndex + 1); else Begin(true); }
+        bool HasNext => Game.State == GameState.Win && LevelIndex + 1 < Level.All.Length;
 
         static void Kill(GameObject o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
@@ -237,31 +242,32 @@ namespace SandTilt
         {
             Sounds.Cue("lose"); blocking = colours; blockClock = 0f; hold = .12f; Kick(12f, -9f); int i = 0;
             foreach (var b in Game.Belt) if (b != null) { var v = pieces[b]; time.After(i++ * .05f, () => { v.Look.Mood = -1f; Hop(v, 6f, 0f); }); }
-            time.After(1.05f, Hud.ShowStuck); time.After(1.45f, () => { canRestart = true; Hud.ShowAgain(); });
+            time.After(1.05f, Hud.ShowStuck); time.After(1.45f, () => { canRestart = true; Hud.ShowAgain(false); });
         }
 
         IEnumerator Win(Vector3 burst)
         {
-            Sounds.Cue("win_start"); time.After(.4f, () => Sounds.Cue("win_rise")); hold = .1f; Board.BeginWin(burst); float[] hit = SandBoard.Hits; ToyColor[] beat = { ToyColor.Teal, ToyColor.Yellow, ToyColor.Purple };
+            Sounds.Cue("win_start"); time.After(.4f, () => Sounds.Cue("win_rise")); hold = .1f; Board.BeginWin(burst); float[] hit = SandBoard.Hits; var painting = Game.Level.Picture; float heroX = (float)painting.HeroX, heroY = (float)painting.HeroY, friendX = (float)painting.FriendX, friendY = (float)painting.FriendY;
             time.Run(time.Over(1.1f, t => { winning = Ease.Smooth(t); middle = Mathf.Lerp(PlayMiddle, WinMiddle, winning); }));
-            for (int n = 0; n < 3; n++) { int k = n; time.After(hit[n], () => { Sounds.Cue("win_hit_" + k); frame.V += 2.4f + k; Kick(0, -5f - k * 2f); for (int s = 0; s < 6; s++) grains.Burst(Board.Root.TransformPoint(new Vector3((s - 2.5f) * 1.1f, -SandBoard.High / 2f, -.2f)), 4, Palette.Of(beat[k]), 3f, 2f, .09f, .6f, -9f); }); }
+            for (int n = 0; n < 3; n++) { int k = n; time.After(hit[n], () => { Sounds.Cue("win_hit_" + k); frame.V += 2.4f + k; Kick(0, -5f - k * 2f); for (int s = 0; s < 6; s++) grains.Burst(Board.Root.TransformPoint(new Vector3((s - 2.5f) * 1.1f, -SandBoard.High / 2f, -.2f)), 4, SandColour(painting.Beats[k]), 3f, 2f, .09f, .6f, -9f); }); }
             yield return time.Wait(hit[3]);
-            Sounds.Cue("win_sun"); Sounds.Celebrate(); time.After(.8f, () => Sounds.Cue("win_sparkle")); Board.Life.Sun = 1; hold = .1f; sunPop.X = .45f; zoom.V += 1.6f; frame.V += 5f; Kick(0, -13f); Vector3 sun = Board.PointOf(PicturePainter.SunX, PicturePainter.SunY);
-            grains.Burst(sun, 50, Palette.Of(ToyColor.Yellow), 5.5f, 1f, .11f, .9f, -9f); grains.Burst(sun, 25, Palette.Of(ToyColor.Red), 4.5f, 1f, .1f, .8f, -9f);
+            Sounds.Cue("win_sun"); Sounds.Celebrate(); time.After(.8f, () => Sounds.Cue("win_sparkle")); Board.Life.Hero = 1; hold = .1f; heroPop.X = .45f; zoom.V += 1.6f; frame.V += 5f; Kick(0, -13f); Vector3 hero = Board.PointOf(heroX, heroY);
+            grains.Burst(hero, 50, Palette.Of(ToyColor.Yellow), 5.5f, 1f, .11f, .9f, -9f); grains.Burst(hero, 25, Palette.Of(ToyColor.Red), 4.5f, 1f, .1f, .8f, -9f);
             time.Run(time.Over(.6f, t => { Board.Life.Ray = 150 * Ease.Out(t); Board.Life.Live = t; }));
-            yield return time.Wait(.42f); Sounds.Cue("win_boat"); Board.Life.Sail = 1; boatPop.X = -.9f; grains.Burst(Board.PointOf(PicturePainter.BoatX, PicturePainter.BoatY), 18, new Color(.6f, .95f, .93f), 3f, 2.4f, .08f, .6f, -9f);
-            yield return time.Wait(1.1f); Hud.ShowAgain();
+            yield return time.Wait(.42f); Sounds.Cue("win_boat"); Board.Life.Friend = 1; friendPop.X = -.9f; grains.Burst(Board.PointOf(friendX, friendY), 18, new Color(.6f, .95f, .93f), 3f, 2.4f, .08f, .6f, -9f);
+            yield return time.Wait(1.1f); Hud.ShowAgain(HasNext);
         }
-        Spring sunPop = new Spring(260, 9), boatPop = new Spring(240, 8);
+        Color SandColour(int kind) => Palette.Of((ToyColor)(kind - 1));
+        Spring heroPop = new Spring(260, 9), friendPop = new Spring(240, 8);
 
-        // The finished picture is a toy too: poke the sun, the boat, or anything else.
+        // The finished picture is a toy too: poke the hero, its friend, or anything else.
         void Poke(Vector2 screen)
         {
             if (Board.Life.Live < 1) return; var plane = new Plane(Board.Root.forward, Board.Root.position); var ray = View.ScreenPointToRay(screen); if (!plane.Raycast(ray, out float far)) return;
             Vector3 q = Board.Root.InverseTransformPoint(ray.GetPoint(far)); float x = (q.x / SandBoard.Wide + .5f) * PicturePainter.Width, y = (.5f - q.y / SandBoard.High) * PicturePainter.Height; if (x < 0 || y < 0 || x >= PicturePainter.Width || y >= PicturePainter.Height) return;
-            Vector3 at = Board.PointOf(x, y); frame.V += 1.1f; Color c = Palette.Of(y > 65 ? ToyColor.Teal : y > 52 ? ToyColor.Yellow : ToyColor.Purple);
-            if (Vector2.Distance(new Vector2(x, y), new Vector2(PicturePainter.SunX, PicturePainter.SunY)) < 21) { sunPop.V += 6f; c = Palette.Of(ToyColor.Yellow); Sounds.Note(Random.Range(2, 7), 1.5f); }
-            else if (Mathf.Abs(x - PicturePainter.BoatX) < 20 && Mathf.Abs(y - PicturePainter.BoatY + 14) < 24) { boatPop.V -= 5f; Sounds.Cue("poke_boat"); }
+            Vector3 at = Board.PointOf(x, y); frame.V += 1.1f; var p = Game.Level.Picture; Color c = SandColour(PicturePainter.SandOf(p.Paint(x, y, Board.Life)));
+            if (Vector2.Distance(new Vector2(x, y), new Vector2((float)p.HeroX, (float)p.HeroY)) < p.HeroReach) { heroPop.V += 6f; c = Palette.Of(ToyColor.Yellow); Sounds.Note(Random.Range(2, 7), 1.5f); }
+            else if (Vector2.Distance(new Vector2(x, y), new Vector2((float)p.FriendX, (float)p.FriendY)) < p.FriendReach) { friendPop.V -= 5f; Sounds.Cue("poke_boat"); }
             else Sounds.Cue("poke");
             grains.Burst(at, 14, c, 3f, 1f, .08f, .55f, -9f);
         }
@@ -271,7 +277,7 @@ namespace SandTilt
         {
             slow += (slowTo - slow) * Mathf.Min(1f, dt * 16f); if (hold > 0f) { hold -= dt; Frame(); return; }
             float real = dt; dt *= slow; clock += dt; idle += dt; time.Tick(dt);
-            sag.Step(dt); kickX.Step(dt); kickY.Step(dt); frame.Step(dt); lampPop.Step(dt); zoom.Step(dt); sunPop.Step(dt); boatPop.Step(dt);
+            sag.Step(dt); kickX.Step(dt); kickY.Step(dt); frame.Step(dt); lampPop.Step(dt); zoom.Step(dt); heroPop.Step(dt); friendPop.Step(dt);
 
             // The rules run at a fixed 60 steps a second, whatever the screen does.
             if (ready && Game.State == GameState.Play)
@@ -296,7 +302,7 @@ namespace SandTilt
                 if (v.Key != null) { v.Key.localPosition = v.Look.Position + ToCamera * new Vector3(.36f, .16f, -.95f); v.Key.localRotation = ToCamera * Quaternion.Euler(0, 0, 14f + 7f * Mathf.Sin(clock * 3f)); v.Key.localScale = Vector3.one * Mathf.Min(1f, v.Look.Scale / TrayScale); }
                 if (v.Ice != null) v.Ice.transform.localScale = Vector3.one * Mathf.Min(1f, v.Look.Scale / TrayScale); if (v.Hold != null && v.LockShown && v.Pail.Locked) v.Hold.localScale = Vector3.one * Mathf.Min(1f, v.Look.Scale / TrayScale);
             }
-            BeltAndLamps(dt); if (Board.WinClock >= 0f) { Board.Life.SunPop = sunPop.X; Board.Life.BoatPop = boatPop.X; Board.TickWin(dt); } else Board.ShowSand(Game, drop, blocking, blockClock);
+            BeltAndLamps(dt); if (Board.WinClock >= 0f) { Board.Life.HeroPop = heroPop.X; Board.Life.FriendPop = friendPop.X; Board.TickWin(dt); } else Board.ShowSand(Game, drop, blocking, blockClock);
             grains.Tick(dt); Frame(); Numbers(); Hud.Tick(real, Board.Root.position);
         }
 

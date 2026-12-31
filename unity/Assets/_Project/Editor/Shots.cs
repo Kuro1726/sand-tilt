@@ -75,7 +75,7 @@ namespace SandTilt.EditorTools
                 view.View.targetTexture = rt; view.View.aspect = w / (float)h; view.LevelIndex = int.Parse(p[3]); view.Build();
                 // Besides frame numbers: "end+30" is 30 frames after the round is decided.
                 var want = new System.Collections.Generic.List<string>(p[5].Split(',')); int end = -1, key = -1, limit = 60 * 200, taps = 0; Pail holder = null; foreach (var b in view.Game.InTray()) if (b.HasKey) holder = b;
-                if (p[4] == "panel" || p[4] == "trays") { view.Hud.Panel.Show(); view.Hud.Panel.Turn(p[4] == "trays"); view.Hud.TickPanel(0f); }
+                if (p[4] == "panel" || p[4] == "levels") { view.Hud.Panel.Show(); view.Hud.Panel.Turn(p[4] == "levels"); view.Hud.TickPanel(0f); }
                 // "hole" pretends the phone has a camera hole; "off" shows the three switches turned off.
                 if (p[4] == "hole") { view.TestInset = .045f; var safe = view.Hud.GetComponentInChildren<SafeArea>(); safe.enabled = false; var area = (RectTransform)safe.transform; area.anchorMin = Vector2.zero; area.anchorMax = new Vector2(1f, 1f - view.TestInset); area.offsetMin = area.offsetMax = Vector2.zero; }
                 if (p[4] == "off") { view.Hud.Panel.Show(); foreach (var t in view.Hud.Panel.GetComponentsInChildren<ToyToggle>()) t.Flip(false); }
@@ -89,7 +89,8 @@ namespace SandTilt.EditorTools
                     // "key+30" is 30 frames after the bucket with the key is full.
                     if (key < 0 && holder != null && holder.Count >= holder.Capacity) key = f;
                     string name = f.ToString(), after = end >= 0 ? "end+" + (f - end) : "", unlocked = key >= 0 ? "key+" + (f - key) : ""; bool photo = want.Contains(name) || want.Contains(after) || want.Contains(unlocked);
-                    view.Board.Paint = photo || view.Board.WinClock > 0f && f % 8 == 0; view.Tick(1f / 60f); view.Hud.TickPanel(1f / 60f); if (end < 0 && view.Game.State != GameState.Play) { end = f; Debug.Log($"ROUND DONE {p[0]} {view.Game.State} at {f / 60f:0.0}s"); }
+                    // Drawing the sand is slow here, so not every frame. The round holds still for a few frames after a hit and draws nothing then: a fresh picture must already be there.
+                    view.Board.Paint = photo || f % 8 == 0; view.Tick(1f / 60f); view.Hud.TickPanel(1f / 60f); if (end < 0 && view.Game.State != GameState.Play) { end = f; Debug.Log($"ROUND DONE {p[0]} {view.Game.State} at {f / 60f:0.0}s"); }
                     if (!photo) continue; want.Remove(name); want.Remove(after); want.Remove(unlocked);
                     Canvas.ForceUpdateCanvases(); view.View.Render(); RenderTexture.active = rt;
                     var t = new Texture2D(w, h, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply();

@@ -8,13 +8,13 @@ namespace SandTilt
     {
         public const float Cell = .082f, Wide = Game.W * Cell, High = Game.H * Cell;
         const float Burst = .52f, Beat = .227f, Flight = .34f;
-        /// <summary>Seconds after the burst when sea, dunes, sky and finally the sun hit the frame.</summary>
+        /// <summary>Seconds after the burst when the three layers and finally the hero hit the frame.</summary>
         public static readonly float[] Hits = { Burst + Flight + .05f, Burst + Beat + Flight + .05f, Burst + 2 * Beat + Flight + .05f, Burst + 3 * Beat + .16f + Flight };
 
         public readonly Transform Root; public PictureLife Life = PictureLife.Still; public float WinClock = -1f;
         /// <summary>Photo tests turn painting off for the frames nobody sees.</summary>
         public bool Paint = true;
-        readonly Material material, swirl; readonly Texture2D sand, picture; readonly GameObject cloud;
+        readonly Material material, swirl; readonly Texture2D sand, picture; GameObject cloud; PicturePainter painter;
         readonly Color32[] sandPixels = new Color32[Game.W * Game.H], pixels = new Color32[PicturePainter.Width * PicturePainter.Height];
         readonly byte[] shades = new byte[Game.W * Game.H], shimmer = new byte[PicturePainter.Width * PicturePainter.Height];
         readonly Color32[] kinds = new Color32[5]; readonly Color32[] paints; readonly float[] late = new float[64 * 48];
@@ -22,20 +22,19 @@ namespace SandTilt
 
         static Color32 Hex(int v) => new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255);
 
+        /// <summary>The colour of every paint code.</summary>
+        public static Color32[] Paints(ToyPalette palette) => new Color32[] { default, palette.Of((ToyColor)0), Hex(0x86ece6), Hex(0x15868f), palette.Of((ToyColor)1), Hex(0xffeaa6), palette.Of((ToyColor)2), Hex(0xff9d87), palette.Of((ToyColor)3), Hex(0xa98bf0), Hex(0xfff3d6), Hex(0x3a1c4d) };
+
         public SandBoard(Transform parent, ToyPalette palette)
         {
-            for (int k = 1; k < 5; k++) kinds[k] = palette.Of((ToyColor)(k - 1));
-            paints = new[] { default, kinds[1], Hex(0x86ece6), Hex(0x15868f), kinds[2], Hex(0xffeaa6), kinds[3], Hex(0xff9d87), kinds[4], Hex(0xa98bf0), Hex(0xfff3d6), Hex(0x3a1c4d) };
+            paints = Paints(palette); for (int k = 1; k < 5; k++) kinds[k] = palette.Of((ToyColor)(k - 1));
             Root = Props.Node("Picture", parent);
             sand = Texture(Game.W, Game.H); picture = Texture(PicturePainter.Width, PicturePainter.Height);
             material = new Material(palette.Picture) { hideFlags = HideFlags.DontSave }; swirl = new Material(palette.Swirl) { hideFlags = HideFlags.DontSave };
             Props.Place(palette.Frame, Root).Find("Sand").GetComponent<Renderer>().sharedMaterial = material;
-            cloud = BuildCloud(); cloud.SetActive(false);
         }
 
         static Texture2D Texture(int w, int h) => new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
-
-        static int Layer(int paint) => paint < 4 ? 0 : paint == 8 || paint == 9 ? 2 : 1;
 
         GameObject BuildCloud()
         {
@@ -45,8 +44,8 @@ namespace SandTilt
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    int code = PicturePainter.Paint(x * 2 + 1, y * 2 + 1, PictureLife.Still); Color c = ((Color)paints[code]).linear * (.85f + .3f * (float)rnd.NextDouble());
-                    var at = new Vector3((x + .5f) * s - Wide / 2f, High / 2f - (y + .5f) * s, -.03f); var r = new Vector3(Layer(code), late[y * w + x] = (float)rnd.NextDouble(), (float)rnd.NextDouble());
+                    int code = painter.Paint(x * 2 + 1, y * 2 + 1, PictureLife.Still); Color c = ((Color)paints[code]).linear * (.85f + .3f * (float)rnd.NextDouble());
+                    var at = new Vector3((x + .5f) * s - Wide / 2f, High / 2f - (y + .5f) * s, -.03f); var r = new Vector3(painter.Layer(x * 2 + 1, y * 2 + 1, code), late[y * w + x] = (float)rnd.NextDouble(), (float)rnd.NextDouble());
                     foreach (var d in sides)
                     {
                         Vector3 a = new Vector3(d.y, d.z, d.x) * s / 2f, b = Vector3.Cross(d, a), o = d * s / 2f;
@@ -61,10 +60,13 @@ namespace SandTilt
 
         public void Begin(Game game)
         {
-            WinClock = -1f; Life = PictureLife.Still; cloud.SetActive(false); material.mainTexture = sand;
+            if (painter != game.Level.Picture) { if (cloud != null) Drop(cloud); painter = game.Level.Picture; cloud = BuildCloud(); } cloud.SetActive(false);
+            WinClock = -1f; Life = PictureLife.Still; material.mainTexture = sand;
             for (int i = 0; i < shades.Length; i++) shades[i] = (byte)Random.Range(0, 44); for (int i = 0; i < shimmer.Length; i++) shimmer[i] = (byte)Random.Range(0, 26);
             game.Moved = (from, to) => shades[to] = shades[from];
         }
+
+        static void Drop(GameObject o) { var m = o.GetComponent<MeshFilter>().sharedMesh; if (Application.isPlaying) { Object.Destroy(m); Object.Destroy(o); } else { Object.DestroyImmediate(m); Object.DestroyImmediate(o); } }
 
         static byte Clamp(float v) => (byte)(v < 0 ? 0 : v > 255 ? 255 : v);
         static Color32 Shade(Color32 c, float add, float times = 1f) => new Color32(Clamp((c.r + add) * times), Clamp((c.g + add) * times), Clamp((c.b + add) * times), 255);
@@ -98,12 +100,12 @@ namespace SandTilt
                 for (int x = 0; x < PicturePainter.Width; x++, i++)
                 {
                     int o = (PicturePainter.Height - 1 - y) * PicturePainter.Width + x; int code;
-                    if (done) code = PicturePainter.Paint(x, y, Life);
+                    if (done) code = painter.Paint(x, y, Life);
                     else
                     {
-                        // A place fills in when its grain lands. The sun and the boat are left out until their own moment.
-                        int home = PicturePainter.Paint(x / 2 * 2 + 1, y / 2 * 2 + 1, PictureLife.Still); float land = Burst + Layer(home) * Beat + late[y / 2 * 64 + x / 2] * .05f + Flight;
-                        if (WinClock < land) { pixels[o] = default; continue; } code = PicturePainter.Paint(x, y, Life);
+                        // A place fills in when its grain lands. The hero and its friend are left out until their own moment.
+                        int hx = x / 2 * 2 + 1, hy = y / 2 * 2 + 1, home = painter.Paint(hx, hy, PictureLife.Still); float land = Burst + painter.Layer(hx, hy, home) * Beat + late[y / 2 * 64 + x / 2] * .05f + Flight;
+                        if (WinClock < land) { pixels[o] = default; continue; } code = painter.Paint(x, y, Life);
                     }
                     pixels[o] = Shade(paints[code], shimmer[i] - 13);
                 }

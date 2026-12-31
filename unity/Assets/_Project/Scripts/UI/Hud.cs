@@ -9,20 +9,21 @@ namespace SandTilt
     public class Hud : MonoBehaviour
     {
         public Canvas Canvas; public Button Pause, Again; public PausePanel Panel; public Text[] Numbers; public RectTransform Stuck; public RectTransform[] StuckLetters;
+        [Header("The big button after a round")] public Text AgainWords; public Image AgainIcon; public Sprite RepeatIcon, NextIcon; public string RepeatWords = "Chơi lại", NextWords = "Màn tiếp";
         Camera view; Sounds sounds; float letterClock, againClock, frameTime = 1f / 60f; RectTransform root;
 
         /// <summary>The round stands still while the pause window is on screen.</summary>
         public bool Open => Panel.Holding;
 
-        public void Bind(Camera camera, Sounds with, Action restart, Action<int> choose)
+        public void Bind(Camera camera, Sounds with, Action restart, Action onward, Action<int> choose)
         {
             view = camera; sounds = with; root = (RectTransform)transform; Canvas.renderMode = RenderMode.ScreenSpaceCamera; Canvas.worldCamera = camera; Canvas.planeDistance = camera.nearClipPlane + .5f;
-            Panel.Bind(sounds, restart, choose); Pause.onClick.AddListener(() => { sounds.Cue("tap"); Panel.Show(); }); Again.onClick.AddListener(() => { sounds.Cue("tap"); restart(); }); Clear();
+            Panel.Bind(sounds, restart, choose); Pause.onClick.AddListener(() => { sounds.Cue("tap"); Panel.Show(); }); Again.onClick.AddListener(() => { sounds.Cue("tap"); onward(); }); Clear();
         }
 
         public void Mark(int level) => Panel.Mark(level);
         public void Clear() { Again.gameObject.SetActive(false); Stuck.gameObject.SetActive(false); }
-        public void ShowAgain() { Again.gameObject.SetActive(true); againClock = 0f; }
+        public void ShowAgain(bool next) { AgainWords.text = next ? NextWords : RepeatWords; AgainIcon.sprite = next ? NextIcon : RepeatIcon; Again.gameObject.SetActive(true); againClock = 0f; }
         public void ShowStuck() { Stuck.gameObject.SetActive(true); letterClock = 0f; }
 
         Vector2 OnCanvas(Vector3 world) { var p = view.WorldToViewportPoint(world); return new Vector2((p.x - .5f) * root.rect.width, (p.y - .5f) * root.rect.height); }

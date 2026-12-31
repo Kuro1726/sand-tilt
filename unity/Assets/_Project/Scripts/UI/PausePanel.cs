@@ -4,13 +4,13 @@ using UnityEngine.UI;
 
 namespace SandTilt
 {
-    /// <summary>The pause window: carry on, start again, three switches, and a second page to pick a tray.</summary>
+    /// <summary>The pause window: carry on, start again, three switches, and a second page to pick a level.</summary>
     public class PausePanel : MonoBehaviour
     {
         [Header("Parts")] public CanvasGroup Dim; public RectTransform Card, Sleeper; public RectTransform[] Snores; public Text Title, Footer;
-        public GameObject MainPage, TrayPage;
-        [Header("Buttons")] public Button Resume; public Button Restart, Trays, Back; public Button[] TrayChoices; public ToyToggle Sound, Music, Buzz;
-        [Header("Look")] public Sprite Plain, Chosen; public string MainTitle = "TẠM DỪNG", TrayTitle = "KHAY XÔ";
+        public GameObject MainPage, LevelPage;
+        [Header("Buttons")] public Button Resume; public Button Restart, Levels, Back; public Button[] LevelChoices; public ToyToggle Sound, Music, Buzz;
+        [Header("Look")] public Sprite Plain, Chosen; public string MainTitle = "TẠM DỪNG", LevelTitle = "CHỌN MÀN";
 
         /// <summary>True from the first moment of opening until the window starts to close.</summary>
         public bool Open { get; private set; }
@@ -21,26 +21,26 @@ namespace SandTilt
         public void Bind(Sounds sounds, Action restart, Action<int> choose)
         {
             void Press(Button b, Action act) => b.onClick.AddListener(() => { if (!Open) return; sounds.Cue("tap"); act(); });
-            Press(Resume, () => Close()); Press(Restart, () => Close(restart)); Press(Trays, () => Turn(true)); Press(Back, () => Turn(false));
-            for (int i = 0; i < TrayChoices.Length; i++) { int n = i; Press(TrayChoices[i], () => Close(() => choose(n))); }
+            Press(Resume, () => Close()); Press(Restart, () => Close(restart)); Press(Levels, () => Turn(true)); Press(Back, () => Turn(false));
+            for (int i = 0; i < LevelChoices.Length; i++) { int n = i; Press(LevelChoices[i], () => Close(() => choose(n))); }
             Sound.Bind(sounds.SoundOn, on => { sounds.SetSound(on); sounds.Cue("tap"); }); Music.Bind(sounds.MusicOn, on => { sounds.SetMusic(on); sounds.Cue("tap"); }); Buzz.Bind(sounds.Haptics.On, on => { sounds.SetBuzz(on); sounds.Cue("tap"); });
             gameObject.SetActive(false);
         }
 
-        public void Mark(int tray) { for (int i = 0; i < TrayChoices.Length; i++) TrayChoices[i].image.sprite = i == tray ? Chosen : Plain; }
+        public void Mark(int level) { for (int i = 0; i < LevelChoices.Length; i++) LevelChoices[i].image.sprite = i == level ? Chosen : Plain; }
 
         public void Show() { if (Open) return; Open = true; after = null; clock = 0f; gameObject.SetActive(true); Turn(false); Tick(0f); }
         public void Close(Action then = null) { Open = false; after = then; }
-        /// <summary>The Back key of the phone: from the tray page to the first page, then back to the game.</summary>
-        public void StepBack() { if (TrayPage.activeSelf) Turn(false); else Close(); }
-        public void Turn(bool trays) { MainPage.SetActive(!trays); TrayPage.SetActive(trays); Title.text = trays ? TrayTitle : MainTitle; page = 0f; }
+        /// <summary>The Back key of the phone: from the level page to the first page, then back to the game.</summary>
+        public void StepBack() { if (LevelPage.activeSelf) Turn(false); else Close(); }
+        public void Turn(bool levels) { MainPage.SetActive(!levels); LevelPage.SetActive(levels); Title.text = levels ? LevelTitle : MainTitle; page = 0f; }
 
         public void Tick(float dt)
         {
             if (!gameObject.activeSelf) return; clock += dt; page += dt; shown = Mathf.Clamp01(shown + (Open ? dt / .24f : -dt / .14f));
             // In: grows a little too far and settles. Out: simply shrinks away.
             float pop = Open ? 1f + 2.7f * Mathf.Pow(shown - 1f, 3f) + 1.7f * Mathf.Pow(shown - 1f, 2f) : shown * shown; Card.localScale = Vector3.one * Mathf.Lerp(.72f, 1f, pop); Dim.alpha = shown;
-            float turn = Mathf.Clamp01(page / .16f); var now = (RectTransform)(TrayPage.activeSelf ? TrayPage : MainPage).transform; now.localScale = Vector3.one * Mathf.Lerp(.94f, 1f, 1f - (1f - turn) * (1f - turn));
+            float turn = Mathf.Clamp01(page / .16f); var now = (RectTransform)(LevelPage.activeSelf ? LevelPage : MainPage).transform; now.localScale = Vector3.one * Mathf.Lerp(.94f, 1f, 1f - (1f - turn) * (1f - turn));
             float breath = Mathf.Sin(clock * 2.1f); Sleeper.localScale = new Vector3(1f + breath * .018f, 1f - breath * .025f, 1f);
             for (int i = 0; i < Snores.Length; i++)
             {

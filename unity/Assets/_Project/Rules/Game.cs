@@ -29,7 +29,6 @@ namespace SandTilt.Rules
     {
         public const int W = 80, H = 60, Slots = 5, Columns = 5, Mouth = 12, Take = 3, FlyTime = 22, GlideTime = 3, KeyTime = 60;
         public const double Loop = 100, BeltSpeed = .4;
-        static readonly int[] SandOfPaint = { 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 2, 3 };
 
         public readonly Level Level;
         public readonly byte[] Grid = new byte[W * H];
@@ -54,18 +53,20 @@ namespace SandTilt.Rules
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    int k = SandOfPaint[PicturePainter.Paint((x + .5) * 1.6, (y + .5) * 1.6, PictureLife.Still)];
+                    int k = PicturePainter.SandOf(level.Picture.Paint((x + .5) * 1.6, (y + .5) * 1.6, PictureLife.Still));
                     Grid[y * W + x] = (byte)k; count[k]++; heights[k].Add(H - y);
                 }
+            int[] map = level.Map != null ? level.ReadMap() : null;
             // A bucket is due when its share of the sand gets near the floor.
             var list = new List<Pail>();
             for (int k = 1; k < 5; k++)
             {
-                int m = (int)Math.Ceiling(count[k] / (double)level.Capacity); heights[k].Sort();
+                int m = map != null ? map.Count(x => x == k) : (int)Math.Ceiling(count[k] / (double)level.Capacity); heights[k].Sort();
                 for (int i = 0; i < m; i++)
                     list.Add(new Pail { Kind = k, Capacity = count[k] / m + (i < count[k] % m ? 1 : 0), Order = heights[k][(int)Math.Floor((i + .5) / m * count[k])] + Random() * level.Jitter });
             }
             list = list.OrderBy(b => b.Order).ToList();
+            if (map != null) list = map.Select(k => { var b = list.First(x => x.Kind == k); list.Remove(b); return b; }).ToList();
             for (int c = 0; c < Columns; c++) Tray[c] = new List<Pail>();
             for (int i = 0, p = 0; i < list.Count; p++)
             {

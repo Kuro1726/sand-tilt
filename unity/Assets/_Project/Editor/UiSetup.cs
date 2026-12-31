@@ -49,13 +49,27 @@ namespace SandTilt.EditorTools
             var main = Page("Main page", card); p.MainPage = main.gameObject;
             p.Resume = Key("Resume", main, "btn_orange", "Chơi tiếp", 46, Color.white, new Vector2(0, 206), new Vector2(424, 122), "ic_play");
             p.Restart = Key("Restart", main, "btn_purple", "Chơi lại", 40, Color.white, new Vector2(0, 80), new Vector2(424, 104), "ic_restart");
-            p.Trays = Key("Trays", main, "btn_purple", "Khay xô", 40, Color.white, new Vector2(0, -36), new Vector2(424, 104), "ic_tray");
+            p.Levels = Key("Levels", main, "btn_purple", "Chọn màn", 40, Color.white, new Vector2(0, -36), new Vector2(424, 104), "ic_tray");
             p.Sound = Toggle("Sound", main, -146, "Tiếng", "ic_sound"); p.Music = Toggle("Music", main, 0, "Nhạc", "ic_music"); p.Buzz = Toggle("Vibration", main, 146, "Rung", "ic_buzz");
 
-            var trays = Page("Tray page", card); p.TrayPage = trays.gameObject; p.TrayChoices = new Button[Level.All.Length];
-            for (int i = 0; i < p.TrayChoices.Length; i++) p.TrayChoices[i] = Key("Tray " + (i + 1), trays, "btn_purple", Level.All[i].Name, 36, Color.white, new Vector2(0, 224 - i * 94), new Vector2(424, 88));
-            p.Back = Key("Back", trays, "btn_cream", "Quay lại", 34, Ink, new Vector2(0, -258), new Vector2(270, 88), "ic_back"); p.Footer = Words("Version", root, "", 22, new Color(1, 1, 1, .55f), new Vector2(0, -452), new Vector2(500, 34));
-            p.Plain = Art("btn_purple"); p.Chosen = Art("btn_orange"); trays.gameObject.SetActive(false); return root.gameObject;
+            // Every level shows its own picture.
+            var levels = Page("Level page", card); p.LevelPage = levels.gameObject; p.LevelChoices = new Button[Level.All.Length];
+            for (int i = 0; i < p.LevelChoices.Length; i++)
+            {
+                var b = p.LevelChoices[i] = Key("Level " + (i + 1), levels, "btn_purple", null, 0, Color.white, new Vector2(0, 194 - i * 152), new Vector2(448, 144)); var face = (RectTransform)b.transform;
+                var edge = Picture("Picture frame", face, null, new Vector2(-133, 5), new Vector2(150, 114)); edge.color = Cream; Picture("Picture", edge.rectTransform, LevelPicture(i), Vector2.zero, new Vector2(140, 105));
+                Words("Number", face, "Màn " + (i + 1), 38, Color.white, new Vector2(78, 26), new Vector2(250, 50)); Words("Name", face, Level.All[i].Name, 26, new Color(1f, 1f, 1f, .85f), new Vector2(78, -18), new Vector2(250, 40));
+            }
+            p.Back = Key("Back", levels, "btn_cream", "Quay lại", 34, Ink, new Vector2(0, -262), new Vector2(270, 88), "ic_back"); p.Footer = Words("Version", root, "", 22, new Color(1, 1, 1, .55f), new Vector2(0, -452), new Vector2(500, 34));
+            p.Plain = Art("btn_purple"); p.Chosen = Art("btn_orange"); levels.gameObject.SetActive(false); return root.gameObject;
+        }
+
+        // The finished picture of a level, saved as a small image.
+        static string LevelPicture(int level)
+        {
+            string name = "level_" + (level + 1), path = Root + "Art/UI/" + name + ".png"; var paints = SandBoard.Paints(AssetDatabase.LoadAssetAtPath<ToyPalette>(Root + "Settings/Palette.asset")); const int w = PicturePainter.Width, h = PicturePainter.Height;
+            var t = new Texture2D(w * 2, h * 2, TextureFormat.RGB24, false); for (int y = 0; y < h * 2; y++) for (int x = 0; x < w * 2; x++) t.SetPixel(x, h * 2 - 1 - y, paints[Level.All[level].Picture.Paint(x / 2, y / 2, PictureLife.Still)]);
+            t.Apply(); System.IO.File.WriteAllBytes(path, t.EncodeToPNG()); Object.DestroyImmediate(t); AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport); return name;
         }
 
         static RectTransform Page(string name, RectTransform card) { var r = Rect(name, card); r.sizeDelta = new Vector2(500, 660); return r; }
@@ -80,6 +94,7 @@ namespace SandTilt.EditorTools
             var safe = Rect("Safe area", root); Stretch(safe); safe.gameObject.AddComponent<SafeArea>();
             h.Pause = Key("Pause", safe, "btn_corner", null, 0, Color.white, new Vector2(-58, -54), new Vector2(84, 84), "ic_pause"); var pause = (RectTransform)h.Pause.transform; pause.anchorMin = pause.anchorMax = Vector2.one; var icon = (RectTransform)pause.Find("Icon"); icon.anchoredPosition = Vector2.zero; icon.sizeDelta = new Vector2(50, 50); icon.GetComponent<Image>().color = Cream;
             var again = Rect("Again", safe); again.anchorMin = again.anchorMax = new Vector2(.5f, 0); again.anchoredPosition = new Vector2(0, 190); h.Again = Key("Key", again, "btn_orange", "Chơi lại", 42, Color.white, Vector2.zero, new Vector2(330, 116), "ic_restart"); h.Again.gameObject.SetActive(false);
+            h.AgainWords = h.Again.transform.Find("Label").GetComponent<Text>(); h.AgainIcon = h.Again.transform.Find("Icon").GetComponent<Image>(); h.RepeatIcon = Art("ic_restart"); h.NextIcon = Art("ic_play");
             var panel = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PanelPath), root); Stretch((RectTransform)panel.transform); h.Panel = panel.GetComponent<PausePanel>(); return root.gameObject;
         }
 

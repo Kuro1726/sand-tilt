@@ -19,7 +19,7 @@ namespace SandTilt.Tests
             view.Press(CarefulPlayer.Choose(view.Game)); yield return new WaitForSeconds(1.5f);
             var panel = view.Hud.Panel; view.Hud.Pause.onClick.Invoke(); yield return new WaitForSeconds(.5f); Assert.IsTrue(panel.gameObject.activeInHierarchy); double still = view.Game.Offset; int left = view.Game.Left;
             yield return new WaitForSeconds(1f); Assert.AreEqual(still, view.Game.Offset, "the belt moved while paused"); Assert.AreEqual(left, view.Game.Left);
-            panel.Trays.onClick.Invoke(); Assert.IsTrue(panel.TrayPage.activeSelf); panel.StepBack(); Assert.IsTrue(panel.MainPage.activeSelf);
+            panel.Levels.onClick.Invoke(); Assert.IsTrue(panel.LevelPage.activeSelf); panel.StepBack(); Assert.IsTrue(panel.MainPage.activeSelf);
             panel.Resume.onClick.Invoke(); yield return new WaitForSeconds(1f); Assert.IsFalse(panel.gameObject.activeInHierarchy); Assert.AreNotEqual(still, view.Game.Offset, "the belt must move again");
             var before = view.Game; view.Hud.Pause.onClick.Invoke(); yield return new WaitForSeconds(.4f); panel.Restart.onClick.Invoke(); yield return new WaitForSeconds(.6f); Assert.AreNotSame(before, view.Game, "a new round");
         }
