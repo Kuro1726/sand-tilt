@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tranh cát: màn chơi thử</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#35284f;color:#f7efe0;font:16px/1.4 "Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:700 16px "Segoe UI",system-ui,sans-serif;border:0;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid #ffd35c;outline-offset:3px}
+.ic{position:fixed;top:max(12px,env(safe-area-inset-top));width:48px;height:48px;border-radius:16px;background:rgba(24,14,46,.5);display:grid;place-items:center;transition:transform .12s}
+.ic:active{transform:scale(.88)}.ic svg{width:25px;height:25px;fill:none;stroke:#f7efe0;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#re{left:max(12px,calc(50% - 300px))}#gear{right:max(12px,calc(50% - 300px))}
+@media(max-height:720px){.ic{top:2px}}
+#again{position:fixed;left:50%;bottom:4%;width:min(300px,74vw);min-height:72px;margin-left:calc(min(300px,74vw)/-2);border-radius:24px;background:#ffc23d;color:#3a1c08;font-size:25px;font-weight:900;box-shadow:0 7px 0 #b9741a;animation:up .42s cubic-bezier(.2,1.7,.4,1) both}
+#again:active{transform:translateY(5px);box-shadow:0 2px 0 #b9741a}@keyframes up{from{transform:translateY(60px) scale(.5);opacity:0}}
+dialog{width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:24px;padding:18px;background:#2b1f45;color:#f7efe0}dialog::backdrop{background:rgba(12,6,26,.6)}
+h1{font-size:21px;margin:0 0 12px}h2{font-size:15px;margin:18px 0 8px;color:#c9bedb;font-weight:600}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g button{min-height:48px;padding:6px 10px;border-radius:14px;background:#43365f;color:#c9bedb;font-size:15px}
+.g button[aria-pressed=true]{background:#1f8087;color:#fff}.g button::before{content:"Tắt ";opacity:.75;font-weight:500}.g button[aria-pressed=true]::before{content:"✓ "}
+.g.pick button::before,.g.pick button[aria-pressed=true]::before{content:none}.g .all{grid-column:1/-1}#close{width:100%;min-height:54px;margin-top:18px;border-radius:16px;background:#ffc23d;color:#3a1c08;font-size:18px}
+dialog a{display:inline-block;color:#c9bedb;padding:12px 0 0}[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c" aria-label="Màn chơi. Chạm một cột xô, hoặc bấm phím 1 đến 5, để thả xô lên băng chuyền."></canvas>
+<button class="ic" id="re" aria-label="Chơi lại từ đầu"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg></button>
+<button class="ic" id="gear" aria-label="Cài đặt"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h2M12 17h8"/><circle cx="16" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></button>
+<button id="again" hidden>Chơi lại</button>
+<dialog id="set" aria-labelledby="st"><h1 id="st">Cài đặt</h1><h2>Ô chặn trong khung xô (đổi là chơi ván mới)</h2><div class="g pick" id="g3"></div><h2>Hiệu ứng</h2><div class="g" id="g1"></div>
+<h2>Bốn món mới, tắt thử để so</h2><div class="g" id="g2"></div><button id="close">Chơi tiếp</button>
+<a href="phong-thu-hieu-ung.html">Sang phòng thử hiệu ứng</a></dialog>
+<script id="rules">
+// Rules only: no drawing, no sound. The test bots run this same block in Node.
+const RULES = (() => {
+  const W = 80, H = 60, SLOTS = 5, COLS = 5;
+  const LOOP = 100;        // belt length in grid cells, a bit longer than the screen
+  const MOUTH = 12;        // how many columns of sand a bucket reaches
+  const TAKE = 3;          // grains per bucket per tick
+  const BELT = 0.4;        // cells per tick (60 ticks per second)
+  const FLY = 22;          // ticks from the head of the tray to landing
+  const GLIDE = 3;         // ticks per cell while sliding up to the head
+  const KEYFLY = 60;       // ticks for the key to reach its lock
+  // Cells are [column, row]. wall: solid cell, nothing can pass through it.
+  // ice: [column, row, n], frozen until n buckets have been filled. lock/key: the lock opens when the bucket holding the key is full.
+  const LEVELS = [
+    { name: 'Không có', cap: 205, seed: 3, jitter: 6 },
+    { name: 'Tường', cap: 220, seed: 2, jitter: 6, walls: [[1, 0], [3, 0]] },
+    { name: 'Băng', cap: 205, seed: 3, jitter: 6, ice: [[1, 1, 2], [3, 1, 3], [2, 2, 5]] },
+    { name: 'Khoá', cap: 205, seed: 3, jitter: 6, lock: [2, 1], key: [0, 1] },
+    { name: 'Cả ba', cap: 220, seed: 6, jitter: 6, walls: [[1, 0], [3, 0]], ice: [[2, 1, 3]], lock: [4, 2], key: [0, 2] }
+  ], LEVEL = LEVELS[0];
+
+  // The picture, in a 128 x 96 space. Colour codes: 1-3 sea, 4-5 yellow, 6-7 red, 8-9 sky, 10 cream, 11 dark.
+  const SUN = { x: 90, y: 29 }, BOAT = { x: 36, y: 65 };
+  const STILL = { t: 0, live: 0, sun: 1, sail: 1, ray: 0, sunS: 0, boatS: 0, face: 0 };
+  function paint(x, y, a) {
+    const w = a.live, s = a.t * 2.2;
+    if (a.sail > 0) {
+      const b = Math.max(0.05, 1 + a.boatS), lx = x - BOAT.x - Math.sin(a.t * 0.6) * 3 * w;
+      const tilt = Math.sin(s * 1.1) * 0.09 * w + a.boatS * 0.3, by = y - (BOAT.y + Math.sin(s) * 1.7 * w);
+      const u = (lx + by * tilt) / a.sail / b, q = (by - lx * tilt) / a.sail / b;
+      if (q >= 0 && q < 7 && Math.abs(u) < 17 - q * 1.5) return q < 1.6 ? 7 : 6;
+      if (q < 0 && q > -34 && Math.abs(u) < 0.9) return 11;
+      if (q < -2 && q > -34 && u >= 0.9 && u < (34 + q) * 0.55) return 10;
+      if (q < -2 && q > -27 && u <= -0.9 && -u < (27 + q) * 0.5) return 4;
+    }
+    const sea = 65 + Math.sin(x / 9 + s) * 1.5 * w + Math.sin(x / 4.3 - s * 1.4) * 0.8 * w;
+    if (y > sea) return y < sea + 1.8 ? 2 : Math.sin(x * 0.21 + y * 1.9 + s * 0.8) > 0.86 && y % 4 < 2 ? 2 : y > 86 ? 3 : 1;
+    const dune = 55 - 6 * Math.sin(x / 19 + 0.7) - 2 * Math.sin(x / 8);
+    if (y > dune) return y < dune + 2 ? 5 : 4;
+    const hill = 52 - 19 * Math.max(0, 1 - Math.abs(x - 10) / 26) - 13 * Math.max(0, 1 - Math.abs(x - 58) / 24);
+    if (y > hill) return y < hill + 1.8 ? 7 : 6;
+    const dx = x - SUN.x, dy = y - SUN.y - (1 - a.sun) * 8, d = Math.hypot(dx, dy), r = 17 * a.sun * (1 + a.sunS + 0.025 * Math.sin(a.t * 3) * w);
+    if (d < r) {
+      if (w && a.face) {
+        const z = 17 / r, X = dx * z, Y = dy * z, e = Math.abs(Math.abs(X) - 6), blink = a.t % 3.3 < 0.14;
+        if (e < 1.8 && Math.abs(Y + 2) < (blink ? 0.6 : 2.6)) return e < 0.8 && Y < -3 ? 10 : 11;
+        if (Y > 2.6 && Math.hypot(X, Y - 2.6) < 5.4) return Y > 6 ? 7 : 11;
+      }
+      return 6;
+    }
+    if (a.sun && d < r + 3.5) return 5;
+    if (w) for (let i = 0; i < 3; i++) {
+      const bx = x - ((a.t * 9 + i * 13) % 160 - 16), by = y - (9 + i * 5 + Math.sin(a.t * 2 + i) * 1.5), flap = Math.sin(a.t * 9 + i * 2) * 0.55;
+      if (Math.abs(bx) < 4.5 && Math.abs(by + Math.abs(bx) * flap) < 0.9) return 10;
+    }
+    for (const [cx, cy, rx] of [[34, 14, 19], [52, 19, 13], [112, 7, 15]]) {
+      const drift = Math.sin(a.t * 0.35 + cx) * 4 * w;
+      if (((x - cx - drift) / rx) ** 2 + ((y - cy) / 4.2) ** 2 < 1) return 5;
+    }
+    if (a.ray > 0 && d < a.ray) {
+      const k = ((Math.atan2(dy, dx) / (Math.PI / 7) + a.t * 0.7) % 2 + 2) % 2;
+      if (k < 1) return 9;
+    }
+    return 8;
+  }
+  const SAND = [0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 2, 3]; // picture code -> sand colour 1..4
+
+  function create(level = LEVEL) {
+    let rs = level.seed * 7919 + 17;
+    const rnd = () => { rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0; return rs / 4294967296; };
+    const grid = new Uint8Array(W * H), n = [0, 0, 0, 0, 0], heights = [[], [], [], [], []];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const k = SAND[paint((x + 0.5) * 1.6, (y + 0.5) * 1.6, STILL)];
+      grid[y * W + x] = k; n[k]++; heights[k].push(H - y);
+    }
+    // A bucket is due when its share of the sand gets near the floor. Jitter is what makes the player plan.
+    const list = [];
+    for (let k = 1; k < 5; k++) {
+      const m = Math.ceil(n[k] / level.cap); heights[k].sort((a, b) => a - b);
+      for (let i = 0; i < m; i++) {
+        const cap = Math.floor(n[k] / m) + (i < n[k] % m ? 1 : 0);
+        list.push({ k, cap, n: 0, fly: 0, order: heights[k][Math.floor((i + 0.5) / m * n[k])] + rnd() * level.jitter });
+      }
+    }
+    list.sort((a, b) => a.order - b.order);
+    const cols = Array.from({ length: COLS }, () => []);
+    const at = (a, c, r) => (a || []).find(q => q[0] === c && q[1] === r), wall = (c, r) => !!at(level.walls, c, r);
+    for (let i = 0, p = 0; i < list.length; p++) {
+      const c = p % COLS, r = Math.floor(p / COLS); if (wall(c, r)) continue;
+      const b = list[i], ice = at(level.ice, c, r); b.id = i++; b.col = c; b.row = r; b.ice = ice ? ice[2] : 0;
+      b.lock = !!at(level.lock && [level.lock], c, r); b.key = !!at(level.key && [level.key], c, r); cols[c].push(b);
+    }
+
+    const s = { grid, cols, slots: Array(SLOTS).fill(null), left: W * H, off: 0, state: 'play', tick: 0, stuck: 0, v: BELT, events: [], total: list.length, keyT: 0, walls: level.walls || [] };
+    const ROWS = 1 + Math.max(...list.map(b => b.row)), at2 = (c, r) => cols[c].find(b => b.row === r);
+    const empty = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && !wall(c, r) && !at2(c, r);
+    const near = (c, r) => [[c, r - 1], [c - 1, r], [c + 1, r], [c, r + 1]];
+    // Empty cells connected to the top row. A bucket can go when it touches one of them, or stands in the top row itself.
+    let reach;
+    const flood = () => {
+      reach = new Set(); const todo = []; for (let c = 0; c < COLS; c++) if (empty(c, 0)) todo.push([c, 0]);
+      while (todo.length) { const [c, r] = todo.pop(), k = c + ',' + r; if (reach.has(k)) continue; reach.add(k); near(c, r).forEach(q => empty(...q) && todo.push(q)); }
+    };
+    flood();
+    // What still holds a bucket: '' means it can go.
+    s.held = b => b.ice > 0 ? 'ice' : b.lock ? 'lock' : b.row === 0 || near(b.col, b.row).some(q => reach.has(q.join())) ? '' : 'path';
+    s.open = b => !s.held(b); s.choices = () => cols.flat().filter(s.open); const choice = () => cols.some(q => q.some(s.open));
+    const cell = i => (s.off + i * LOOP / SLOTS) % LOOP - 10; // bucket centre, in grid columns
+    // No choice left to make (belt full, or queue empty): run faster so nobody waits.
+    const speed = () => !choice() ? BELT * 1.7 : s.slots.every(Boolean) ? BELT * 1.5 : BELT;
+
+    let awake = true;
+    function fall() {
+      let moved = 0;
+      for (let y = H - 2; y >= 0; y--) for (let j = 0; j < W; j++) {
+        const x = s.tick & 1 ? j : W - 1 - j, p = y * W + x;
+        if (!grid[p]) continue;
+        let t = -1;
+        if (!grid[p + W]) t = p + W;
+        else {
+          // Try both sides: a grain that could still move must never count as resting.
+          const d = rnd() < 0.5 ? -1 : 1, free = e => x + e >= 0 && x + e < W && !grid[p + W + e];
+          if (free(d)) t = p + W + d; else if (free(-d)) t = p + W - d;
+        }
+        if (t >= 0) { grid[t] = grid[p]; grid[p] = 0; moved++; s.onMove && s.onMove(p, t); }
+      }
+      return moved;
+    }
+    s.cell = cell;
+    s.used = () => s.slots.filter(Boolean).length;
+    s.floor = () => { const c = [0, 0, 0, 0, 0]; for (let x = 0; x < W; x++) c[grid[(H - 1) * W + x]]++; return c; };
+    // Shortest way through empty cells from a front bucket to the top row, its own cell included.
+    s.route = b => {
+      const seen = new Set([b.col + ',' + b.row]), todo = [[[b.col, b.row]]];
+      while (todo.length) {
+        const way = todo.shift(), [c, r] = way[way.length - 1]; if (r === 0) return way;
+        for (const q of near(c, r)) if (!seen.has(q.join()) && empty(...q)) { seen.add(q.join()); todo.push([...way, q]); }
+      }
+      return [[b.col, b.row]];
+    };
+    s.tap = b => {
+      if (s.state !== 'play' || !b || !cols[b.col].includes(b)) return null;
+      const held = s.held(b); if (held) return { ok: false, held };
+      const way = s.route(b), slide = (way.length - 1) * GLIDE, exit = way[way.length - 1][0]; let best = null;
+      s.slots.forEach((o, i) => {
+        if (o) return;
+        const p = (s.off + (slide + FLY) * BELT + i * LOOP / SLOTS) % LOOP, wait = p >= 13 && p <= 87 ? 0 : (113 - p) % LOOP / BELT;
+        const score = wait * 10 + Math.abs(p - 10 - (exit + 0.5) * W / COLS);
+        if (!best || score < best.score) best = { i, wait, score };
+      });
+      if (!best) return { ok: false };
+      cols[b.col].splice(cols[b.col].indexOf(b), 1); flood();
+      b.fly = b.dur = slide + FLY + Math.ceil(best.wait); b.way = way; b.slide = slide;
+      s.slots[best.i] = b;
+      return { ok: true, slot: best.i, bucket: b };
+    };
+    s.step = () => {
+      if (s.state !== 'play') return;
+      s.tick++;
+      const moved = awake ? fall() + fall() : 0; awake = moved > 0;
+      s.v = speed(); s.off = (s.off + s.v) % LOOP;
+      s.slots.forEach((b, i) => {
+        if (!b) return;
+        if (b.fly > 0) { if (--b.fly <= 0) s.events.push({ type: 'land', i, b }); return; }
+        const x0 = Math.round(cell(i)) - MOUTH / 2;
+        for (let j = 0, got = 0; j < MOUTH && got < TAKE && b.n < b.cap; j++) {
+          const x = x0 + (j * 5 + s.tick) % MOUTH, p = (H - 1) * W + x;
+          if (x < 0 || x >= W || grid[p] !== b.k) continue;
+          grid[p] = 0; b.n++; got++; s.left--; awake = true;
+          s.events.push({ type: 'grain', i, b, x, last: s.left === 0 });
+        }
+        if (b.n >= b.cap) {
+          s.slots[i] = null; s.events.push({ type: 'full', i, b, cell: cell(i), last: s.left === 0 });
+          if (b.key) s.keyT = KEYFLY;
+          cols.forEach(q => q.forEach(o => { if (o.ice > 0) { o.ice--; s.events.push({ type: 'crack', b: o }); } }));
+        }
+      });
+      if (s.left === 0) { s.state = 'win'; return; }
+      if (s.keyT && !--s.keyT) cols.forEach(q => q.forEach(o => { if (o.lock) { o.lock = false; s.events.push({ type: 'unlock', b: o }); } }));
+      // Lost only when it is certain: belt full or every bucket held, sand at rest, and nothing on the bottom row fits any bucket.
+      const f = s.floor();
+      s.stuck = !moved && !s.keyT && (s.slots.every(Boolean) || !choice()) && s.slots.every(b => !b || b.fly <= 0 && !f[b.k]) ? s.stuck + 1 : 0;
+      if (s.stuck > 24) { s.state = 'lose'; s.events.push({ type: 'lose', block: [1, 2, 3, 4].filter(k => f[k]) }); }
+    };
+    return s;
+  }
+  return { W, H, SLOTS, COLS, FLY, BELT, LOOP, SUN, BOAT, STILL, LEVEL, LEVELS, KEYFLY, paint, create };
+})();
+</script><script>
+(() => {
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d'), R = Math.random, PI = Math.PI;
+const { W, H, SLOTS, COLS } = RULES, C = 7.2, BASE = 720;
+const KEY = ['', 't', 'y', 'r', 'p'];
+const COL = { t: '#25a3aa', y: '#f6c453', r: '#e04a35', p: '#8a63cb' }, DK = { t: '#11666c', y: '#bd8424', r: '#94261a', p: '#4b317e' }, LT = { t: '#7fe3df', y: '#ffe9a8', r: '#ff9d87', p: '#cdb2f7' };
+const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), RGB = KEY.map(k => k ? rgb(COL[k]) : [0, 0, 0]);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+// ---- switches
+const ON = { fx: 1, sound: 1, music: 1, buzz: 1, shake: 1, hop: 1, handle: 1, count: 1, gold: 1 };
+const NAMES = { fx: 'Hiệu ứng', sound: 'Tiếng', music: 'Nhạc nền', buzz: 'Rung máy', shake: 'Rung màn', hop: 'Cát nảy ở miệng xô', handle: 'Quai xô lắc trễ', count: 'Số trôi dần', gold: 'Nổ cát vàng' };
+try { Object.assign(ON, JSON.parse(localStorage.getItem('tranh-cat') || '{}')); } catch { /* private mode: use the defaults */ }
+const on = k => ON.fx && ON[k];
+
+// ---- layout, in units of a 720-wide stage; taller phones spread the parts out
+let VW = 720, VH = 1280, S = 1, FX = 72, FY = 124, BY = 708, TY = 946, TB = 1256, PIT = 862, ROW = 75, PITCH = 90, SZ = .74, rows = 5;
+// The picture is the star: buckets are smaller than it, and the ones still waiting sit upside down, so only the open one looks ready to tap.
+// The tray always shows every bucket of the level, so the whole round can be planned from the first look.
+const BS = .84, MOUTH = 46 - 82 * BS;
+const COLX = i => 360 + (i - (COLS - 1) / 2) * PITCH;
+function resize() {
+  const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
+  cv.width = w * d; cv.height = h * d;
+  const s = Math.min(w / BASE, h / 1280); S = s * d; VW = w / s; VH = h / s;
+  const e = clamp(VH - 1280, 0, 400), top = (VH - 1280 - e) / 2;
+  FY = top + 124 + e * .22; BY = FY + H * C + 80 + e * .08; PIT = BY + 158 + e * .06; TB = VH - top - 24 - e * .1;
+  // one cell per bucket, as square as the screen allows, and enough rows for the longest queue
+  ROW = Math.min(118, (TB - PIT - 17) / rows); TB = PIT + 17 + rows * ROW; PITCH = Math.min(119, ROW * 1.1); SZ = Math.min(1.1, (PITCH - 8) / 100, (ROW - 5) / 91); TY = PIT + 6 + ROW / 2 + 45.5 * SZ - 46;
+}
+addEventListener('resize', resize);
+
+// ---- game time helpers
+let T = 0, TS = 1, tsT = 1, hit = 0, tws = [], run = 0;
+const tw = (d, f, done, wait = 0) => tws.push({ t: -wait, d, f, done, r: run }), at = (w, f) => tw(.001, () => {}, f, w);
+const eo = t => 1 - (1 - t) ** 3, ei = t => t * t * t, back = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
+const spr = (k = 420, c = 17) => ({ x: 0, v: 0, k, c });
+const spring = (s, d) => { for (let i = 0; i < 4; i++) { s.v += (-s.k * s.x - s.c * s.v) * d / 4; s.x += s.v * d / 4; } };
+const kick = (s, a) => { if (ON.fx) s.v += a; };
+const stop = s => { if (ON.fx) hit = Math.max(hit, s); };
+const sp = { frame: spr(260, 13), sag: spr(330, 9), art: spr(300, 11), tilt: spr(260, 9), sun: spr(260, 9), boat: spr(240, 8), pips: spr(420, 15) };
+let push = { x: 0, y: 0, vx: 0, vy: 0 }, shake = 0, zoom = 0, cz = 0, flash = 0, dim = 0, sagX = 360;
+const cam = (a, dx, dy) => { if (!on('shake')) return; if (dy !== undefined) { push.vx = clamp(push.vx + dx * a * 62, -900, 900); push.vy = clamp(push.vy + dy * a * 62, -900, 900); } else shake = Math.min(12, Math.max(shake, a)); };
+const sagAt = x => sp.sag.x * Math.max(0, 1 - ((x - sagX) / (x < sagX ? sagX + 20 : 740 - sagX)) ** 2);
+const sag = (x, a) => { sagX = clamp(x, 100, 620); kick(sp.sag, a); };
+
+// ---- sound: everything is synthesised
+let ac, out, lp, nb, hiss, mb;
+function wake() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .8;
+    const cp = ac.createDynamicsCompressor(); lp = ac.createBiquadFilter(); lp.frequency.value = 18000; out.connect(lp).connect(cp).connect(ac.destination);
+    nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = nb; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .6; a.gain.value = 0;
+    s.connect(f).connect(a).connect(out); s.start(); hiss = { f, a }; mb = ac.createGain(); mb.gain.value = 0; mb.connect(out);
+  }
+  if (ac.state !== 'running' && !document.hidden) ac.resume();
+}
+function tone(f, d, a, type = 'sine', f2, w = 0) {
+  if (!ac || !ON.sound) return; const t = ac.currentTime + w, o = ac.createOscillator(), e = ac.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(a, t + .004); e.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(e).connect(out); o.start(t); o.stop(t + d + .02);
+}
+function noise(d, a, f, f2, q = 1) {
+  if (!ac || !ON.sound) return; const t = ac.currentTime, s = ac.createBufferSource(), b = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = nb; b.type = 'bandpass'; b.Q.value = q;
+  b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2 || f, t + d); e.gain.setValueAtTime(a, t); e.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(e).connect(out); s.start(t, R() * .5, d + .02);
+}
+// Phone speakers drop deep bass, so every thump also carries a layer around 200-300 Hz.
+const thump = (f, d, a) => { tone(f, d, a, 'sine', f * .42); tone(f * 1.9, d * .7, a * .38, 'triangle', f * 1.1); };
+const SC = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+let mNext = 0, mI = 0, mv = {};
+const STEP = 60 / 132 / 2, MEL = [2, , 3, 4, , 3, 2, , 1, , 2, , 0, , , , 4, , 5, 4, , 3, 2, , 1, , 1, 2, 3, , , , 5, , 4, 3, , 4, 5, , 4, , 3, , 2, , , , 1, 2, , 3, , 4, 3, , 2, , 1, , 0, , ,], CH = [[131, 262, 330, 392], [110, 262, 330, 440], [175, 262, 349, 440], [196, 247, 294, 392]];
+const S2 = (f, t) => Math.sin(2 * PI * f * t);
+const voice = (id, len, fn) => { if (!mv[id]) { const n = Math.round(ac.sampleRate * len), b = mv[id] = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; x[i] = fn(t) * Math.min(1, t * 400) * Math.min(1, (len - t) * 60); } } return mv[id]; };
+const play = (b, a, t) => { const s = ac.createBufferSource(), e = ac.createGain(); s.buffer = b; e.gain.value = a; s.connect(e).connect(mb); s.start(t); };
+const mar = f => voice('m' + f, .7, t => S2(f, t) * Math.exp(-t * 6.5) + .32 * S2(f * 3.98, t) * Math.exp(-t * 24)), bas = f => voice('b' + f, .42, t => (S2(f, t) + .5 * S2(2 * f, t) + .22 * S2(3 * f, t)) * Math.exp(-t * 6));
+const shk = () => voice('s', .05, t => (R() * 2 - 1) * Math.exp(-t * 85)), kck = () => voice('k', .16, t => Math.sin(2 * PI * (52 * t + 3.2 * (1 - Math.exp(-t * 30)))) * Math.exp(-t * 17));
+function music(until) {
+  if (mNext < ac.currentTime - .4) mNext = ac.currentTime + .06;
+  while (mNext < until) {
+    const i = mI % 64, p = (mI >> 6) % 4, st = i % 8, c = CH[(i >> 3) % 4], t = mNext + (i % 2 ? .022 : 0), won = !!art, u = game.used();
+    if (st === 0 || st === 4) play(kck(), .5, t); if (st === 0 || st === 3 || st === 6) play(bas(c[0] * (st === 6 ? 2 : 1)), .42, t); if (st === 2 || st === 5) for (let j = 1; j < 4; j++) play(mar(c[j]), .13, t + j * .008);
+    play(shk(), i % 2 ? .2 : .1, t); if (u >= 4 || won) play(shk(), .12, t + STEP / 2); if (u === 5 && !won && st % 2 === 0) play(kck(), .34, t);
+    const n = MEL[i]; if (n !== undefined && (p || won || i > 31)) { play(mar(SC[n]), .42, t); if (p === 3 || won) play(mar(SC[n] * 2), .12, t + .012); }
+    mI++; mNext += STEP;
+  }
+}
+function mix() {
+  if (!ac) return; const quiet = !ON.music || paused || game.state === 'lose' || art && art.t < HIT[3], q = quiet ? 0 : tsT < 1 ? .5 : flow > .1 ? .8 : 1;
+  mb.gain.setTargetAtTime(q * .11, ac.currentTime, q ? .05 : .06); if (ac.state === 'running' && q) music(ac.currentTime + .3);
+  hiss.a.gain.setTargetAtTime(ON.sound && !paused ? .03 * Math.min(4, flow) ** .7 : 0, ac.currentTime, .05); hiss.f.frequency.setTargetAtTime(1800 + 2400 * bright, ac.currentTime, .06);
+}
+// each pulse: [ms, strength 0-255, pause after]. The Android app plays the strength, a browser only the length.
+let lastBig = -9, lastSoft = -9;
+function buzz(...ps) {
+  if (!on('buzz')) return; const now = performance.now(), soft = ps[0][1] < 80 && ps.length === 1;
+  if (soft) { if (now - lastBig < 170 || now - lastSoft < 90) return; lastSoft = now; } else lastBig = now;
+  const t = [0], a = [0]; for (const [m, s, w] of ps) { t.push(m); a.push(clamp(Math.round(s), 1, 255)); if (w) { t.push(w); a.push(0); } }
+  if (window.Haptic) Haptic.play(t.join(), a.join()); else if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(t.slice(1));
+}
+
+// ---- particles
+let parts = [], rings = [], grains = [], ghosts = [], letters = [], plink = 0;
+function burst(x, y, n, k, o = {}) {
+  if (!ON.fx) return;
+  for (let i = 0; i < n && parts.length < 900; i++) { const a = o.a !== undefined ? o.a + (R() - .5) * (o.w || 1) : R() * 2 * PI, s = (o.s || 300) * (.35 + R() * .9); parts.push({ x: x + (R() - .5) * (o.sx || 20), y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: o.g ?? 900, l: (o.l || .6) * (.6 + R() * .6), t: 0, z: (o.z || 9) * (.5 + R() * .8), c: Array.isArray(k) ? k[i % k.length] : k, r: R() * 6, vr: (R() - .5) * 16 }); }
+}
+const ring = (x, y, r, c, d = .35, w = 10) => ON.fx && rings.push({ x, y, r, c, d, t: 0, w });
+// A full bucket turns into its own sand. The sand lands on the belt and rides it out of view.
+function sandpop(x, y, k, gold) {
+  if (!ON.fx) return; const c = gold ? ['#ffd35c', '#fff2b8', '#ffb52e', '#fff', '#ffd35c'] : [COL[k], COL[k], COL[k], LT[k], DK[k]], n = gold ? 230 : 130;
+  for (let i = 0; i < n && grains.length < 800; i++) { const a = R() * 2 * PI, q = (gold ? 320 : 220) + R() * (gold ? 1200 : 860); grains.push({ x: x + (R() - .5) * 80, y: y + (R() - .5) * 70, vx: Math.cos(a) * q, vy: Math.sin(a) * q * .75 - 300, z: 6 + R() * 6, c: c[i % 5], t: 0, b: 0, gold }); }
+  noise(.32, gold ? .3 : .22, 2600, 700, .6);
+}
+
+// ---- state
+let game, paused = 0, acc = 0, beltV = 1, phase = 0, flow = 0, bright = 0, leaving = [], IN = null, art = null, block = null, luck = 0, slow = null, idle = 0, touched = 0, heart = 0, shades, noteAt = 0;
+let level = 4, keys = []; try { const n = +(localStorage.getItem('tranh-cat-chan') ?? 4); if (RULES.LEVELS[n]) level = n; } catch { /* storage blocked */ }
+const live = b => b.v || (b.v = { sq: spr(), big: spr(420, 18), h: spr(150, 5), shown: 0, flip: 0, wh: 0, step: 0, m: 0, mood: 0, nudge: spr(), x: 0, y: 0, px: 0, str: 0, rot: 0, landed: 0 });
+// Under the picture a bucket moves with the sand columns; past its edges it speeds up into the tunnel.
+const slotX = i => { const c = game.cell(i), o = c < 0 ? c : c > W ? c - W : 0; return FX + c * C + Math.sign(o) * o * o * .6; };
+function start(quick) {
+  run++; game = RULES.create(RULES.LEVELS[level]); rows = 1 + Math.max(...game.cols.flat().map(b => b.row)); game.cols.flat().forEach(b => { const v = live(b); v.ice = v.iceMax = b.ice; v.lock = b.lock ? 1 : 0; }); keys = []; rouse(1); resize(); shades = new Uint8Array(W * H).map(() => R() * 44); game.onMove = (a, b) => { shades[b] = shades[a]; };
+  tws = []; parts = []; rings = []; grains = []; ghosts = []; letters = []; leaving = []; art = block = slow = null; TS = tsT = beltV = 1; hit = shake = zoom = cz = flash = dim = acc = flow = idle = luck = 0; push = { x: 0, y: 0, vx: 0, vy: 0 };
+  Object.values(sp).forEach(s => s.x = s.v = 0); if (lp) lp.frequency.setTargetAtTime(18000, ac.currentTime, .01); mI = 0; mNext = 0; $('again').hidden = true;
+  if (!ON.fx) { IN = null; return; }
+  const q = quick ? .62 : 1; IN = { col: new Float32Array(W).fill(H), belt: -900, pop: Array(COLS).fill(0) }; sp.frame.x = -3; noise(.22, .13, 400, 1400, .8);
+  tw(.62 * q, t => { for (let x = 0; x < W; x++) { const u = clamp((t * .62 - .1 - .22 * x / W - .02 * Math.sin(x * .7)) / .28, 0, 1); IN.col[x] = Math.round(H * (1 - u * u)); } });
+  at(.12 * q, () => { noise(.45 * q, .18, 1500, 4200, .7); tw(.28 * q, t => { IN.belt = -900 * (1 - eo(t)); }); });
+  at(.5 * q, () => { cam(4, 0, 1); thump(150, .12, .3); buzz([18, 130]); burst(360, FY + H * C - 6, 22, ['#fff', '#ffe9a8'], { a: -PI / 2, w: 2.4, s: 190, l: .4, z: 6, g: 700, sx: 600 }); });
+  for (let i = 0; i < COLS; i++) at((.45 + i * .07) * q, () => { tw(.24, t => { IN && (IN.pop[i] = back(t)); }); tone(SC[i * 2], .09, .18, 'triangle'); buzz([9, 70 + i * 25]); });
+  at(.95 * q, () => { IN = null; });
+}
+function tap(b) {
+  if (!b || paused || game.state !== 'play' || IN && IN.pop[b.col] < .5) return; idle = 0; const col = b.col, v = live(b);
+  if (game.open(b) && v.ice) { refuse(b, 'ice'); return; } // the last ice is still breaking on screen
+  const r = game.tap(b); if (!r) return; if (r.held) { refuse(b, r.held); return; } touched = 1;
+  if (!r.ok) { v.no = 1; v.mood = -1; at(.7, () => { v.mood = 0; }); tw(.34, t => { v.dx = Math.sin(t * PI * 6) * 15 * (1 - t); v.no = 1 - t; }, () => { v.dx = v.no = 0; }); tone(218, .08, .45, 'triangle', 150); tone(218, .08, .3, 'triangle', 140, .09); buzz([16, 130, 42], [16, 130]); kick(sp.pips, 9); return; }
+  const y0 = TY + b.row * ROW; v.way = b.way.map(([c, r]) => ({ x: COLX(c), y: TY + r * ROW })); v.from = v.way[v.way.length - 1]; v.jump = 0; v.x = v.px = COLX(col); v.y = y0; kick(v.sq, 6); v.h.v -= 9;
+  tone(520, .05, .28, 'triangle', 640); tone(1500, .025, .09); if (b.slide) noise(b.slide / 60, .16, 500, 1500, 1); buzz([12, 95]); burst(COLX(col), y0 + 38, 8, ['#8d7db0', '#a99bc8'], { a: -PI / 2, w: 2.6, s: 170, l: .35, z: 8, g: 500 });
+  for (const o of game.cols.flat()) if (o.row === b.row && Math.abs(o.col - col) === 1) kick(live(o).nudge, (o.col - col) * 2.2);
+}
+// A bucket never changes cells: once it has a free way to the top row, it flips open where it stands.
+function rouse(quick) {
+  game.cols.flat().forEach(b => {
+    const w = live(b); if (w.awake || w.ice || w.lock || !game.open(b)) return; w.awake = 1; if (quick || !ON.fx) return;
+    w.flip = 1; tw(.28, t => { w.flip = 1 - t * t * (3 - 2 * t); }, () => { w.flip = 0; kick(w.sq, 5); tone(330, .05, .14, 'square', 260); noise(.03, .13, 3200); buzz([8, 60]); }, .07);
+  });
+}
+const cellY = r => PIT + 6 + (r + .5) * ROW, bump = b => { const v = live(b); tw(.3, t => { v.dx = Math.sin(t * PI * 4) * 7 * (1 - t); }, () => { v.dx = 0; }); };
+// Tapping a held bucket: it shakes, and whatever would free it hops.
+function refuse(b, held) {
+  bump(b); buzz([14, 110]);
+  if (held === 'path') { // the nearest bucket that can go hops: that is where to dig from
+    const o = game.choices().sort((p, q) => Math.abs(p.col - b.col) + Math.abs(p.row - b.row) - Math.abs(q.col - b.col) - Math.abs(q.row - b.row))[0]; if (o) { kick(live(o).sq, 5); kick(live(o).big, 2); } tone(262, .07, .16, 'sine', 220);
+  }
+  if (held === 'ice') { tone(2100, .08, .14, 'triangle', 1700); noise(.04, .16, 6000); [...game.slots].forEach(o => o && kick(live(o).big, 2.4)); }
+  if (held === 'lock') { tone(900, .05, .16, 'square', 700); tone(1300, .05, .1, 'square', 0, .06); const o = game.cols.flat().concat(game.slots.filter(Boolean)).find(o => o.key); if (o) { kick(live(o).big, 4); kick(live(o).sq, 6); } }
+}
+function crack(e) {
+  const b = e.b, v = live(b), n = b.ice, go = () => {
+    v.ice = n; const c = game.cols.findIndex(q => q.includes(b)), x = COLX(c), y = cellY(b.row); if (c < 0) return; const last = !n;
+    burst(x, y, last ? 26 : 8, ['#fff', '#bfeaff', '#8fd4f5'], { s: last ? 420 : 220, l: last ? .55 : .35, z: last ? 13 : 8 }); noise(last ? .2 : .07, last ? .34 : .2, 6500, 2600); [2093, 2637, 3136].slice(0, last ? 3 : 1).forEach((f, i) => tone(f, .12, .12, 'triangle', 0, i * .05)); buzz(last ? [24, 190] : [10, 90]); kick(v.sq, last ? 8 : 3); if (last) { ring(x, y, 90, '#dff5ff', .3, 7); cam(3, 0, 1); }
+  }; if (ON.fx) at(.44, go); else go();
+}
+function keyFly(b) { // leaves when its bucket bursts, lands just as the rules open the lock
+  const v = live(b), o = game.cols.flat().find(o => o.lock); if (!ON.fx || !o) { v.keyOff = 1; return; }
+  at(.44, () => { v.keyOff = 1; const x0 = v.x, y0 = BY - 150, x1 = COLX(game.cols.findIndex(q => q.includes(o))), y1 = cellY(o.row), k = { x: x0, y: y0, r: 0, s: 1 }; keys.push(k); tone(1319, .2, .16, 'triangle', 1760);
+    tw(.5, t => { const u = t * t * (3 - 2 * t); k.x = x0 + (x1 - x0) * u; k.y = y0 + (y1 - y0) * u - 70 * Math.sin(PI * t); k.r = t * PI * 4; k.s = 1 + .8 * Math.sin(PI * t); }, () => { keys = []; }); });
+}
+function unlock(e) {
+  const b = e.b, v = live(b), c = game.cols.findIndex(q => q.includes(b)), x = COLX(c), y = cellY(b.row); if (!ON.fx || c < 0) { v.lock = 0; return; }
+  thump(240, .08, .34); [1047, 1568, 2093].forEach((f, i) => tone(f, .16, .16, 'triangle', 0, i * .06)); buzz([18, 180]); burst(x, y, 16, ['#ffd35c', '#fff'], { s: 330, l: .45, z: 9 }); ring(x, y, 80, '#ffe9a8', .3, 7); kick(v.sq, 7);
+  tw(.34, t => { v.lock = 1 - t; }, () => { v.lock = 0; });
+}
+function landed(e) {
+  const v = live(e.b), x = slotX(e.i), u = game.used(); v.landed = 1; v.rot = v.str = 0; v.x = x; kick(v.sq, 9); kick(v.big, 3); v.h.v += 14; v.wh = .8; sag(x, 380); cam(4.5, -.25, 1); stop(.03); thump(165, .13, .46); noise(.06, .26, 900, 300); buzz([22, 175]); kick(sp.pips, 5);
+  for (const s of [-1, 1]) burst(x + s * 34, BY + 44, 7, '#cfc3e6', { a: s < 0 ? PI : 0, w: .8, s: 210, l: .32, z: 10, g: -60 });
+  if (u === 4) tone(440, .14, .16, 'triangle', 392, .1); if (u === 5) { tone(330, .16, .2, 'triangle', 262, .08); heart = .5; }
+}
+function grain(e) {
+  const v = live(e.b), k = KEY[e.b.k], x = FX + e.x * C + 4; flow += .05; bright = Math.max(bright, e.b.n / e.b.cap);
+  if (e.last) { slow = { x }; tsT = ON.fx ? .2 : 1; if (lp) lp.frequency.setTargetAtTime(650, ac.currentTime, .08); tone(98, .8, .35, 'sine', 62); buzz([14, 90]); }
+  if (ON.fx && parts.length < 850) parts.push({ x, ox: x, y: FY + H * C + 6, vx: 0, vy: 60 + R() * 60, g: 1500, l: .34, t: 0, z: e.last ? 15 : 6 + R() * 4, c: e.last ? '#fff' : R() < .25 ? LT[k] : COL[k], r: 0, vr: 0, to: e.b });
+  const s = Math.floor(e.b.n / e.b.cap * 10); if (s > v.step) { v.step = s; if (T - noteAt > .035) { noteAt = T; tone(SC[Math.min(9, s - 1)], .09, .1 + .01 * s, 'triangle'); } kick(v.sq, 1 + .14 * s); kick(v.big, .8 + .08 * s); }
+  buzz([8, 24 + Math.round(50 * e.b.n / e.b.cap)]);
+}
+function full(e) {
+  const b = e.b, v = live(b), k = KEY[b.k]; v.leave = 1; v.lid = 0; v.glow = 0; v.lift = 0; v.s = 1; v.cell = e.cell; leaving.push(b); v.mood = 1.2; if (b.key) keyFly(b);
+  if (!ON.fx) { leaving.pop(); if (e.last) finish(360, BY); return; }
+  const go = () => {
+    tone(880, .12, .14, 'triangle', 1320);
+    tw(.13, t => { v.s = 1 + .16 * eo(t); v.glow = t; }, () => tw(.06, t => { v.lid = ei(t); v.h.v += 1.2; }, () => {
+      v.still = v.x; kick(v.sq, 11); stop(e.last ? .07 : .04); cam(5, 0, 1); sag(v.x, 320); v.wh = 1; thump(210, .1, .42); noise(.04, .32, 2400); buzz([28, 205]); ring(v.x, BY - 20, 110, LT[k], .3, 8);
+      tw(.25, t => { v.lift = 150 * eo(t); v.rot = ei(t) * PI * 2; v.s = 1.16 * (1 - .25 * t); }, () => {
+        const x = v.x, y = BY - 150; leaving = leaving.filter(o => o !== b); if (e.last) { boom(x, y, k); finish(x, y); return; }
+        luck += .07; const gold = on('gold') && R() < luck; if (gold) luck = 0; sandpop(x, y, k, gold); boom(x, y, k, gold);
+      }, .04);
+    }));
+  };
+  if (e.last) at(.34, () => { slow = null; tsT = TS = 1; if (lp) lp.frequency.setTargetAtTime(18000, ac.currentTime, .02); stop(.13); v.wh = 1; kick(v.big, 4.5); cam(5, 0, 1); tone(1568, .5, .28, 'triangle'); tone(2093, .5, .15, 'sine'); buzz([12, 200]); ring(v.x, BY - 36, 130, '#fff', .3, 8); at(.1, go); }); else go();
+}
+function boom(x, y, k, gold) {
+  sag(x, -200); flash = Math.max(flash, gold ? .28 : .12); zoom = on('shake') ? gold ? .03 : .016 : 0; cam(gold ? 9 : 6, 0, -1); ring(x, y, gold ? 260 : 170, gold ? '#ffe9a8' : '#fff', .4, 12); burst(x, y, gold ? 34 : 16, gold ? ['#ffd35c', '#fff'] : [COL[k], LT[k]], { s: 520, l: .6, z: 10 });
+  tone(784, .26, .22, 'triangle'); tone(1175, .3, .16, 'sine', 0, .05); thump(120, .2, gold ? .55 : .42); noise(.16, .24, 5200, 1400); buzz([gold ? 34 : 26, gold ? 255 : 215]);
+  if (gold) [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, .32, .12, 'triangle', 0, .08 + i * .055));
+}
+function lose(e) {
+  block = { k: e.block, t: 0 }; stop(.12); cam(11); cam(9, 0, 1); thump(130, .4, .55); [392, 330, 262, 196].forEach((f, i) => tone(f, .32, .22, 'triangle', f * .94, .12 + i * .15)); buzz([40, 255, 70], [60, 170]);
+  game.slots.forEach((b, i) => b && at(i * .05, () => { const v = live(b); v.mood = -1; kick(v.sq, 6); })); const r = run;
+  at(1.05, () => { [...'KẸT RỒI!'].forEach((c, i) => c !== ' ' && at(i * .05, () => letter(c, i, 8, '#ffb3a3', '#5a1420'))); }); at(1.45, () => { if (r === run) { $('again').hidden = false; block.ready = 1; } });
+}
+const letter = (c, i, n, fill, edge) => { const l = { c, i, n, fill, edge, s: spr(380, 15) }; l.s.x = ON.fx ? -1 : 0; letters.push(l); };
+function finish(x, y) { winArt(x, y); at(ON.fx ? HIT[3] + 1.5 : .2, () => { $('again').hidden = false; }); }
+const AW = 128, AH = 96, AC = W * C / 128, N = AW * AH, PC = [0, '#25a3aa', '#7fe3df', '#1b8088', '#f6c453', '#ffe9a8', '#e04a35', '#ff9d87', '#8a63cb', '#a07ae0', '#fff3d6', '#3a1c4d'].map(h => h ? rgb(h) : 0);
+const an = Float32Array.from({ length: N }, R), am = Float32Array.from({ length: N }, R), aq = Float32Array.from({ length: N }, () => R() * 26 - 13);
+const mkc = (w, h) => { const o = document.createElement('canvas'); o.width = w; o.height = h; const q = o.getContext('2d'), d = q.createImageData(w, h); return { o, q, d, w, h, p: new Uint32Array(d.data.buffer) }; }, pic = mkc(AW, AH), sand = mkc(W, H); let fly;
+const px = (c, s) => { const a = PC[c], k = n => clamp(n, 0, 255); return (255 << 24) | (k(a[2] + s) << 16) | (k(a[1] + s) << 8) | k(a[0] + s); };
+const layerOf = c => c === 6 || c === 7 || c === 5 || c === 4 || c === 10 || c === 11 ? 1 : c < 4 ? 0 : 2;
+const B0 = .52, BEAT = .227, FL = .34, HIT = [0, 1, 2].map(i => B0 + i * BEAT + FL + .05).concat(B0 + 3 * BEAT + .16 + FL), DY = () => clamp((VH - 1280) * .25 + 110, 80, 200);
+// Win: the last bucket bursts, its sand hangs in the air, then snaps back into the picture beat by beat and the picture comes alive.
+const boatPos = () => [360 + (RULES.BOAT.x - AW / 2) * AC, FY + H * C / 2 + DY() + (RULES.BOAT.y + 4 - AH / 2) * AC], sunPos = () => [360 + (RULES.SUN.x - AW / 2) * AC, FY + H * C / 2 + DY() + (RULES.SUN.y - AH / 2) * AC];
+function winArt(bx, by) {
+  art = { ...RULES.STILL, t: ON.fx ? 0 : 9, x: bx, y: by, off: 0, sun: 0, sail: 0, face: 1, K: new Uint8Array(N), L: new Uint8Array(N) }; fly = mkc(Math.ceil(Math.min(VW, 1500) / AC), Math.ceil(VH / AC));
+  for (let i = 0; i < N; i++) { const c = RULES.paint(i % AW, i / AW | 0, RULES.STILL); art.K[i] = c; art.L[i] = layerOf(c); }
+  if (!ON.fx) { Object.assign(art, { off: 1, sun: 1, sail: 1, ray: 150, live: 1 }); dim = .8; return; }
+  stop(.1); noise(.4, .3, 900, 5200, .7); buzz([34, 255, 28], [16, 130]); tw(.4, t => { dim = .8 * eo(t); });
+  at(B0 - .12, () => { noise(.75, .24, 700, 5200, .8); tone(180, .7, .12, 'sine', 560); }); tw(.55, t => { art.off = back(t); }, () => {}, B0 + .1);
+  [0, 1, 2].forEach(i => at(HIT[i], () => { kick(sp.art, 2.1 + i * .5); kick(sp.tilt, (i % 2 ? -1 : 1) * .55); cam(3 + i, 0, 1); tone(SC[i * 2], .3, .26, 'triangle'); thump(110 + i * 20, .14, .4); noise(.07, .22, 1500 + i * 500); buzz([16, 130 + i * 25]); burst(360, FY + H * C / 2 + art.off * DY() + 230, 14, [[COL.t, LT.t], [COL.y, COL.r], [COL.p, LT.p]][i], { s: 330, l: .5, z: 8, sx: 600, a: -PI / 2, w: 2.6, g: 800 }); }));
+  at(HIT[3], () => {
+    mI = 0; mNext = 0; art.sun = 1; sp.sun.x = .45; stop(.1); zoom = on('shake') ? .04 : 0; flash = .4; cam(9, 0, 1); kick(sp.art, 5); const [x, y] = sunPos();
+    ring(x, y, 330, '#fff', .45, 14); ring(x, y, 210, LT.y, .4, 9); burst(x, y, 40, [COL.y, LT.y, COL.r, '#fff'], { s: 640, l: .8, z: 11, g: 500 }); thump(120, .35, .6); noise(.2, .34, 4800, 900); [523, 659, 784, 1047].forEach((f, i) => tone(f, 1.4, .13, 'triangle', 0, i * .035)); buzz([34, 255, 30], [18, 140]); tw(.6, t => { art.ray = 150 * eo(t); art.live = t; });
+  });
+  at(HIT[3] + .42, () => { art.sail = 1; sp.boat.x = -.9; tone(784, .12, .24, 'triangle', 1175); tone(300, .1, .2, 'sine', 520); buzz([12, 120]); const [x, y] = boatPos(); burst(x, y, 16, [LT.t, '#fff'], { a: -PI / 2, w: 1.9, s: 300, l: .55, z: 8, g: 950, sx: 70 }); ring(x, y, 90, LT.t, .35, 6); });
+  at(HIT[3] + .8, () => { tone(1568, .6, .14, 'triangle'); tone(2093, .7, .1, 'sine', 0, .08); });
+}
+function poke(X, Y) {
+  if (!art || art.live < 1) return; const x = (X - 360) / AC + AW / 2, y = (Y - FY - H * C / 2 - DY()) / AC + AH / 2; if (x < 0 || y < 0 || x >= AW || y >= AH) return;
+  if (Math.hypot(x - RULES.SUN.x, y - RULES.SUN.y) < 21) { kick(sp.sun, 6); burst(X, Y, 16, [COL.y, LT.y, '#fff'], { s: 420, l: .6, z: 9 }); tone(SC[2 + R() * 5 | 0], .25, .26, 'triangle'); buzz([14, 140]); }
+  else if (Math.abs(x - RULES.BOAT.x) < 20 && Math.abs(y - RULES.BOAT.y + 14) < 24) { kick(sp.boat, -5); const [bx, by] = boatPos(); burst(bx, by, 14, [LT.t, '#fff'], { a: -PI / 2, w: 1.8, s: 320, l: .55, z: 8, g: 950, sx: 70 }); tone(300, .12, .3, 'sine', 620); noise(.16, .16, 1800, 700); buzz([12, 110]); }
+  else { burst(X, Y, 12, PC[art.K[(y | 0) * AW + (x | 0)]].reduce((s, v) => s + v + ',', 'rgb(').replace(/,$/, ')'), { s: 260, l: .5, z: 8 }); tone(392, .08, .22, 'triangle', 330); buzz([9, 70]); }
+  kick(sp.art, 1.1); kick(sp.tilt, (x / AW - .5) * 2.4);
+}
+
+// ---- update
+function update(d) {
+  mix(); TS += (tsT - TS) * Math.min(1, d * 16); cz += ((slow && on('shake') ? .13 : 0) - cz) * Math.min(1, d * (slow ? 5 : 9));
+  if (hit > 0) { hit -= d; return; } d *= TS; T += d; idle += d;
+  for (let i = 0; i < 4; i++) for (const a of ['x', 'y']) { push['v' + a] += (-400 * push[a] - 15 * push['v' + a]) * d / 4; push[a] += push['v' + a] * d / 4; }
+  Object.values(sp).forEach(s => spring(s, d)); letters.forEach(l => spring(l.s, d));
+  for (const t of [...tws]) { if (t.r !== run) { tws = tws.filter(o => o !== t); continue; } t.t += d; if (t.t < 0) continue; const q = Math.min(1, t.t / t.d); t.f(q); if (q >= 1) { tws = tws.filter(o => o !== t); t.done && t.done(); if (hit > 0) break; } }
+  // rules run at a fixed 60 steps per second, whatever the screen does
+  if (!IN && game.state === 'play') { acc += d * 60; while (acc >= 1 && hit <= 0) { acc--; game.step(); const ev = game.events.splice(0); for (const e of ev) ({ land: landed, grain, full, lose, crack, unlock })[e.type](e); } rouse(); }
+  if (game.state === 'lose') beltV *= Math.exp(-d * 7); phase += (IN ? 1 : beltV) * d * 60 * game.v * C; flow *= Math.exp(-d * 9); bright *= Math.exp(-d * 3);
+  if (block) block.t += d; if (art) art.t += d;
+  if (game.state === 'play' && game.used() === 5) { heart -= d; if (heart <= 0) { heart = .72; thump(92, .11, .24); buzz([12, 90]); kick(sp.pips, 2.4); } }
+  const all = game.slots.concat(leaving, ...game.cols.map(q => q));
+  for (const b of all) if (b) { const v = live(b); [v.sq, v.big, v.nudge].forEach(s => spring(s, d)); v.wh = Math.max(0, v.wh - d * 7); const tgt = b.n / b.cap; v.shown = on('count') ? v.shown + (tgt - v.shown) * (1 - Math.exp(-d * 9)) : tgt; if (tgt >= 1 && v.shown > .985) v.shown = 1; }
+  game.slots.forEach((b, i) => { if (b) moveOnBelt(b, i); });
+  leaving.forEach(b => { const v = b.v; v.x = v.still ?? v.x; v.y = BY - v.lift; });
+  // the handle hangs behind the bucket and catches up late
+  for (const b of all) if (b) { const v = b.v, vx = (v.x - v.px) / Math.max(d, .001); v.px = v.x; if (Math.abs(vx) < 2500) v.h.v += (vx - (v.ov || 0)) * -.011; v.ov = Math.abs(vx) < 2500 ? vx : 0; spring(v.h, d); v.h.x = clamp(v.h.x, -1.25, 1.25); }
+  for (const p of parts) { p.t += d; p.vy += p.g * d; if (p.to) { const v = p.to.v; p.x = p.ox + (v.x + (p.ox - v.x) * .35 - p.ox) * Math.min(1, p.t / .2); } else p.x += p.vx * d; p.y += p.vy * d; p.r += p.vr * d; }
+  const hop = []; parts = parts.filter(p => { if (p.t >= p.l) return false; if (!p.to || p.y < BY + MOUTH) return true; if (on('hop') && R() < .3 && hop.length < 6) hop.push(p); return false; });
+  for (const p of hop) parts.push({ x: p.x, y: BY + MOUTH - 8, vx: (p.x - p.to.v.x) * 2.2 + (R() - .5) * 130, vy: -130 - R() * 170, g: 1100, l: .3 + R() * .14, t: 0, z: 4 + R() * 3, c: p.c, r: 0, vr: 0 });
+  const floor = BY + 48;
+  for (const p of grains) { p.t += d; if (p.b === 3) { p.x += beltV * 60 * game.v * C * d; p.y = floor - 2 + sagAt(p.x); continue; } const f = Math.exp(-d * (p.t < .16 ? 6 : .9)); p.vx *= f; p.vy = p.vy * f + (p.t < .16 ? 0 : 1500) * d; p.x += p.vx * d; const o = p.y; p.y += p.vy * d; if (p.x > 28 && p.x < 692 && o <= floor + sagAt(p.x) && p.y > floor + sagAt(p.x)) { p.y = floor + sagAt(p.x); p.vy *= -(.28 + R() * .25); p.vx = p.vx * .7 + (R() - .5) * 90; p.b++; if (T - plink > .05) { plink = T; tone(1300 + R() * 1500, .03, .03, 'triangle'); buzz([8, 26]); } } }
+  grains = grains.filter(p => p.t < 9 && p.y < VH + 20 && p.x < 716);
+  rings.forEach(r => r.t += d); rings = rings.filter(r => r.t < r.d); ghosts.forEach(q => q.t += d); ghosts = ghosts.filter(q => q.t < .14); shake *= Math.exp(-d * 11); zoom *= Math.exp(-d * 9); flash *= Math.exp(-d * 13);
+}
+function moveOnBelt(b, i) {
+  const v = live(b), sx = slotX(i); if (b.fly <= 0) { v.x = sx; v.y = BY; return; }
+  const gone = b.dur - b.fly;
+  if (gone < b.slide) { // first a quick slide through the empty cells to the head of the tray
+    const p = gone / b.slide, k = (p * .55 + p * p * .45) * (v.way.length - 1), i = Math.min(v.way.length - 2, Math.floor(k)), a = v.way[i], z = v.way[i + 1], f = k - i;
+    v.x = a.x + (z.x - a.x) * f; v.y = a.y + (z.y - a.y) * f; v.str = a.x === z.x ? .2 * Math.sin(PI * Math.min(1, p * 1.4)) : 0; v.rot = a.x === z.x ? 0 : Math.sign(z.x - a.x) * .14; return;
+  }
+  if (!v.jump) { v.jump = 1; noise(.2, .2, 700, 2600, 1.2); if (b.slide) { kick(v.sq, 7); tone(620, .06, .2, 'triangle', 880); buzz([8, 80]); burst(v.from.x, v.from.y + 38, 7, ['#8d7db0', '#a99bc8'], { a: -PI / 2, w: 2.6, s: 170, l: .3, z: 8, g: 500 }); } }
+  const u = clamp((gone - b.slide) / RULES.FLY, 0, 1), wait = b.dur - b.slide > RULES.FLY + 1, X = clamp(sx, 64, 656);
+  if (!wait) { const e = u * u * (3 - 2 * u) * .35 + eo(u) * .65; v.x = v.from.x + (X - v.from.x) * e; v.y = v.from.y + (BY - v.from.y) * e - Math.sin(PI * u) * 70; v.str = .24 * Math.sin(PI * u); v.rot = (X < v.from.x ? -.5 : .5) * Math.sin(PI * u); }
+  else { // its slot is still inside the tunnel: float above the entrance, then drop in
+    const e = eo(u), hx = 78, hy = BY - 118 + Math.sin(T * 7) * 5, dr = clamp(1 - b.fly / 7, 0, 1); v.x = v.from.x + (hx - v.from.x) * e; v.y = v.from.y + (hy - v.from.y) * e - Math.sin(PI * u) * 40 + (BY - hy) * dr * dr; v.x += (X - v.x) * dr; v.str = .2 * Math.sin(PI * u) + .15 * dr; v.rot = -.4 * Math.sin(PI * u); }
+  if (!ON.fx) { v.str = v.rot = 0; } else if (u < 1) ghosts.push({ x: v.x, y: v.y, k: KEY[b.k], rot: v.rot, t: 0 });
+}
+
+// ---- draw
+const body = {}; for (const k of 'tyrp') { const o = document.createElement('canvas'); o.width = 220; o.height = 200; const q = o.getContext('2d'); q.scale(2, 2); q.translate(55, 42); const b = q.createLinearGradient(-52, 0, 52, 0); b.addColorStop(0, DK[k]); b.addColorStop(.28, COL[k]); b.addColorStop(1, DK[k]); q.fillStyle = b; q.beginPath(); q.moveTo(-52, -34); q.lineTo(52, -34); q.lineTo(39, 40); q.quadraticCurveTo(0, 52, -39, 40); q.closePath(); q.fill(); q.fillStyle = 'rgba(255,255,255,.22)'; q.beginPath(); q.moveTo(-38, -22); q.lineTo(-27, -22); q.lineTo(-24, 34); q.lineTo(-31, 33); q.closePath(); q.fill(); body[k] = o; }
+const oval = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
+const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+function txt(s, x, y, z, c = '#fff', st = '#241b38') { g.font = `900 ${z}px "Segoe UI",system-ui,sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = z * .22; g.strokeStyle = st; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); }
+let look = { x: 360, y: 400 };
+// mood: -1 upset, 0 calm, up to 1 delighted. Buckets further back in the queue are asleep.
+function face(x, y, seed, m, asleep) {
+  g.lineCap = 'round'; g.strokeStyle = '#1b1430'; g.lineWidth = 4.5;
+  if (asleep) { for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 17, -2, 8, PI * .1, PI * .9); g.stroke(); } g.fillStyle = '#5a1026'; g.beginPath(); g.ellipse(0, 19, 4 + 1.5 * Math.sin(T * 2 + seed), 4 + 1.5 * Math.sin(T * 2 + seed), 0, 0, 7); g.fill(); return; }
+  const a = Math.atan2(look.y - y, look.x - x), blink = m < 1 && (T * .9 + seed) % 3.1 < .13, worry = m === 0 && game.used() === 5;
+  for (const s of [-1, 1]) {
+    const ex = s * 17; if (m >= 1.1) { g.beginPath(); g.arc(ex, 4, 8, PI * 1.1, PI * 1.9); g.stroke(); continue; } if (m < 0) { g.beginPath(); g.moveTo(ex + s * 7, -6); g.lineTo(ex - s * 5, 0); g.lineTo(ex + s * 7, 6); g.stroke(); continue; }
+    const z = worry ? 12.5 : 10.5; oval(ex, 0, z, blink ? 1.6 : z * 1.08, '#fff'); if (!blink) { oval(ex + Math.cos(a) * 4.2, Math.sin(a) * 4.6, 5.4, 5.4, '#1b1430'); oval(ex + Math.cos(a) * 4.2 - 1.8, Math.sin(a) * 4.6 - 2, 1.7, 1.7, '#fff'); }
+  }
+  g.lineWidth = 3.5; g.fillStyle = '#5a1026'; g.beginPath(); if (m < 0) { g.arc(0, 29, 7, PI * 1.15, PI * 1.85); g.stroke(); } else if (worry) { g.ellipse(0, 20, 5, 6, 0, 0, 7); g.fill(); } else if (m < .12) { g.arc(0, 13, 7, PI * .15, PI * .85); g.stroke(); } else { const w = 8 + 4 * Math.min(1, m), q = 5 + 9 * Math.min(1, m); g.moveTo(-w, 15); g.quadraticCurveTo(0, 15 + q * 2, w, 15); g.closePath(); g.fill(); oval(0, 15 + q * .72, w * .42, q * .22, '#ff8d9b'); }
+}
+function bucket(b, x, y, o = {}) {
+  const v = live(b), k = KEY[b.k], f = b.n / b.cap, q = clamp(v.sq.x, -.4, .4), s = (o.s || 1) * (v.s || 1) * (1 + v.big.x), m = v.mood || (f > 0 ? Math.max(.15, f) : 0), lid = v.lid || 0;
+  g.save(); g.translate(x, y + 46); if (v.rot) { g.translate(0, -46); g.rotate(v.rot); g.translate(0, 46); } g.scale(s * (1 + q - v.str * .6), s * (1 - q + v.str)); g.translate(0, -46);
+  if (on('handle')) { const t = lid ? 1.25 * lid : v.h.x; g.lineCap = 'round'; for (const [w, c] of [[7, DK[k]], [3.5, COL[k]]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(-53, -34); g.bezierCurveTo(-44 + Math.sin(t) * 74, -34 - Math.cos(t) * 56, 44 + Math.sin(t) * 74, -34 - Math.cos(t) * 56, 53, -34); g.stroke(); } }
+  g.drawImage(body[k], -55, -42, 110, 100); face(x, y, b.id * 1.37, m);
+  oval(0, -36, 57, 18, LT[k]); oval(0, -36, 47, 12.5, '#1b1430');
+  if (f > 0) { g.save(); g.beginPath(); g.ellipse(0, -36, 47, 12.5, 0, 0, 7); g.clip(); oval(b.n < b.cap && f ? Math.sin(T * 38) * 1.5 : 0, -20 - 18 * f, 47 * Math.min(1, .45 + f * .6), 13, COL[k]); g.restore(); if (f > .9) { g.fillStyle = COL[k]; g.beginPath(); g.ellipse(0, -41, 40, 11 * (f - .9) * 10, 0, PI, 0); g.fill(); } }
+  if (lid) { const Y = -36 - 90 * (1 - lid); oval(0, Y + 7, 61, 19, DK[k]); oval(0, Y, 61, 19, LT[k]); oval(0, Y - 2, 48, 13, COL[k]); }
+  const wh = Math.max(v.glow || 0, v.wh); if (wh > .02 && ON.fx) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .26 * wh * (1 - .6 * lid); oval(0, 0, 64, 60, LT[k]); } g.restore();
+}
+const shade = {}; for (const k of 'tyrp') { const q = shade[k] = g.createLinearGradient(-55, 0, 55, 0); q.addColorStop(0, DK[k]); q.addColorStop(.3, COL[k]); q.addColorStop(1, DK[k]); }
+// Buckets in the tray are seen from high above. view 1 = from above, 0 = the side view used on the belt.
+// capped: asleep, upside down. turn goes 1 -> 0 -> -1 while it flips open.
+function pail(b, x, y, s, { view = 1, turn = -1 } = {}) {
+  const v = live(b), k = KEY[b.k], q = clamp(v.sq.x, -.4, .4), mixv = (a, c) => a + (c - a) * view, sy = Math.max(.05, Math.abs(turn));
+  g.save(); g.translate(x, y + 46 - 42 * s * (1 - sy)); if (v.rot) { g.translate(0, -46); g.rotate(v.rot); g.translate(0, 46); } g.scale(s * (1 + q - v.str * .6), s * (1 - q + v.str) * sy); g.translate(0, -42); g.lineJoin = g.lineCap = 'round';
+  const hull = (tx, ty, bx, by, br) => { g.beginPath(); g.moveTo(-tx, ty); g.lineTo(-bx, by); g.ellipse(0, by, bx, br, 0, PI, 0, true); g.lineTo(tx, ty); g.closePath(); };
+  if (turn > 0) {
+    oval(0, 27, 49, 20, 'rgba(50,30,95,.28)'); for (const [z, c] of [[9, '#2a1d47'], [4, '#8a78b8']]) { g.lineWidth = z; g.strokeStyle = c; g.beginPath(); g.ellipse(0, 19, 46, 26, 0, .1, PI - .1); g.stroke(); }
+    hull(31, -31, 43, 20, 20); g.fillStyle = shade[k]; g.fill(); box(-50, 11, 9, 16, 4, '#2a1d47'); box(41, 11, 9, 16, 4, '#2a1d47');
+    oval(0, -31, 31, 17, LT[k]); oval(0, -29.5, 28.5, 14.5, COL[k]); g.translate(0, 9); g.scale(.85, .85); g.globalAlpha = .8; face(x, y, b.id * 1.37, 0, 1); g.restore(); return;
+  }
+  const ry = mixv(-36, -24), rr = mixv(18, 24), rx = mixv(57, 47), side = () => hull(rx - 3, ry, mixv(39, 32), mixv(38, 28), mixv(8, 14));
+  const hy = ry - mixv(56, 45), hx = v.nudge.x * 26; if (on('handle')) for (const [z, c] of [[7, DK[k]], [3.5, COL[k]]]) { g.lineWidth = z; g.strokeStyle = c; g.beginPath(); g.moveTo(-mixv(53, rx - 1), ry); g.bezierCurveTo(-44 + hx, hy, 44 + hx, hy, mixv(53, rx - 1), ry); g.stroke(); }
+  side(); if (view > .5) { g.lineWidth = 8; g.strokeStyle = '#1b1430'; g.stroke(); g.beginPath(); g.ellipse(0, ry, rx, rr, 0, 0, 7); g.stroke(); side(); }
+  g.fillStyle = shade[k]; g.fill(); oval(0, ry, rx, rr, LT[k]); oval(0, ry, rx - 8, mixv(12.5, 18), '#1b1430'); g.globalAlpha = view; oval(0, ry, rx - 8, mixv(12.5, 18), DK[k]); g.globalAlpha = view * .5; oval(0, ry + 5, 27, 11, '#1b1430'); g.globalAlpha = 1;
+  g.translate(0, mixv(0, 20)); g.scale(mixv(1, .78), mixv(1, .78)); face(x, y, b.id * 1.37, v.mood || 0); g.restore();
+}
+// ---- things that hold a bucket in the tray
+function wallCell(x, r) { const w = PITCH - 4, y = PIT + 7 + r * ROW; box(x - w / 2, y + 7, w, ROW - 3, 15, '#33264f'); box(x - w / 2, y - 3, w, ROW - 6, 15, '#f3e3c2'); box(x - w / 2 + 5, y + 2, w - 10, ROW - 16, 11, '#5b478a'); box(x - w / 2 + 11, y + 7, w - 22, 6, 3, 'rgba(255,255,255,.16)'); }
+function iceCell(b, x, r) {
+  const v = b.v, w = PITCH - 4, h = ROW - 4, y = cellY(r) + 3; g.save(); g.translate(x + (v.dx || 0) * .6, y); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 14); g.clip(); g.fillStyle = 'rgba(190,235,255,.34)'; g.fillRect(-w, -h, w * 2, h * 2);
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(-w * .3, -h / 2); g.lineTo(-w * .08, -h / 2); g.lineTo(-w * .36, h / 2); g.lineTo(-w * .58, h / 2); g.fill();
+  const hurt = 1 - v.ice / v.iceMax; g.lineWidth = 3; g.strokeStyle = '#fff'; g.lineJoin = 'round'; [[.2, -.5, .06, -.2, .28, .02, .12, .3], [.06, -.2, -.2, -.1, -.34, .12, -.5, .08], [.28, .02, .42, .1, .5, .3, .5, .3]].slice(0, Math.ceil(hurt * 3)).forEach(p => { g.beginPath(); for (let i = 0; i < 8; i += 2) g.lineTo(p[i] * w, p[i + 1] * h); g.stroke(); });
+  g.restore(); g.lineWidth = 4; g.strokeStyle = '#e9f8ff'; g.beginPath(); g.roundRect(x + (v.dx || 0) * .6 - w / 2 + 2, y - h / 2 + 2, w - 4, h - 4, 13); g.stroke();
+  for (let i = 0; i < v.ice; i++) { const X = x + (i - (v.ice - 1) / 2) * 17, Y = y + h / 2 - 11; g.save(); g.translate(X, Y); g.rotate(PI / 4); box(-7, -7, 14, 14, 3, '#2f6f96'); box(-4.5, -4.5, 9, 9, 2, '#fff'); g.restore(); } // one crystal per bucket still to fill
+}
+function lockOn(b, x, y) {
+  const v = b.v, t = 1 - v.lock, w = PITCH * .4, h = ROW * .36; g.save(); g.translate(x + (v.dx || 0) * .6, y); g.lineCap = 'round'; g.globalAlpha = 1 - t;
+  for (const [z, c, d] of [[13, '#241740', []], [7, '#b9aed6', [9, 11]]]) { g.lineWidth = z; g.strokeStyle = c; g.setLineDash(d); g.beginPath(); g.moveTo(-w, -h); g.lineTo(w, h); g.moveTo(w, -h); g.lineTo(-w, h); g.stroke(); } g.setLineDash([]);
+  const s = Math.max(.75, SZ) * (1 + .35 * Math.sin(PI * t)); g.translate(0, t * t * 46); g.rotate(t * .5); g.scale(s, s); for (const [z, c] of [[13, '#241740'], [6, '#e9dcf7']]) { g.lineWidth = z; g.strokeStyle = c; g.beginPath(); g.arc(0, -10 - t * 9, 11, PI, 0); g.lineTo(11, t > .05 ? -10 - t * 9 : 0); g.moveTo(-11, -10 - t * 9); g.lineTo(-11, 0); g.stroke(); }
+  box(-22, -8, 44, 34, 9, '#241740'); box(-18, -4, 36, 26, 6, '#ffc23d'); box(-18, -4, 36, 7, 5, '#ffe08a'); oval(0, 7, 4.5, 4.5, '#5a3408'); box(-2, 8, 4, 9, 2, '#5a3408'); g.restore();
+}
+function keyAt(x, y, s, r = .5) { g.save(); g.translate(x, y); g.rotate(r); g.scale(s, s); g.lineCap = g.lineJoin = 'round'; for (const [z, c] of [[14, '#241740'], [6.5, '#ffc23d']]) { g.lineWidth = z; g.strokeStyle = c; g.beginPath(); g.arc(0, -13, 8.5, 0, 7); g.moveTo(0, -4); g.lineTo(0, 21); g.moveTo(0, 20); g.lineTo(9, 20); g.moveTo(0, 11); g.lineTo(7, 11); g.stroke(); } g.restore(); }
+const keyOn = (b, s) => { if (b.key && !b.v.keyOff) keyAt(b.v.x + 38 * s, b.v.y + 14 * s, s, -.25 + Math.sin(T * 3) * .12); };
+function belt() {
+  const by = BY + 48, P = () => { g.beginPath(); for (let x = -10; x <= 730; x += 10) g.lineTo(x, by + 17 + sagAt(x)); }, u = game.used(); g.lineCap = 'butt'; g.lineJoin = 'round';
+  if (u >= 4 && !art) { P(); g.lineWidth = u > 4 ? 50 : 44; g.strokeStyle = u > 4 ? `rgba(255,70,60,${.65 + .35 * Math.sin(T * 11)})` : `rgba(255,196,70,${.45 + .3 * Math.sin(T * 5)})`; g.stroke(); }
+  P(); g.lineWidth = 34; g.strokeStyle = '#1c1430'; g.stroke(); for (let i = 0; i < 15; i++) { const x = (phase + i * 51) % 765 - 30, m = x + 13; g.save(); g.translate(m, by + 17 + sagAt(m)); g.rotate(Math.atan2(sagAt(x + 26) - sagAt(x), 26)); box(-13, -9, 26, 18, 6, '#8270ad'); g.restore(); }
+}
+// Both ends of the belt go into a tunnel, so a bucket can come round again without popping in.
+function tunnels() { for (const s of [-1, 1]) { g.save(); g.translate(360, 0); g.scale(s, 1); const far = 92; box(330, BY - 58, far, 158, 26, '#241740'); box(326, BY - 66, far, 158, 26, '#6b569c'); g.fillStyle = '#7d67b0'; g.beginPath(); g.roundRect(326, BY - 66, 20, 158, 10); g.fill(); g.restore(); } }
+function dot(p) { const q = p.t / p.l; g.save(); g.globalAlpha = q > .65 ? (1 - q) / .35 : 1; g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.z / 2, -p.z / 2, p.z, p.z); g.restore(); }
+function drawSand() {
+  const d = sand.d.data, pulse = block ? .5 + .5 * Math.sin(block.t * 9 - 1.5) : 0, fade = block ? Math.min(1, block.t * 4) : 0;
+  for (let i = 0; i < W * H; i++) { const x = i % W, row = (i / W | 0) + (IN ? IN.col[x] : 0), j = row * W + x, k = row < H ? game.grid[j] : 0, o = i * 4; d[o + 3] = k ? 255 : 0; if (!k) continue; const s = shades[j] - 22, stuck = block && block.k.includes(k), m = !block ? 1 : stuck ? 1 : 1 - .68 * fade, add = stuck ? 90 * pulse * fade : 0; for (let c = 0; c < 3; c++) d[o + c] = (RGB[k][c] + s) * m + add; }
+  sand.q.putImageData(sand.d, 0, 0);
+}
+function drawArt() {
+  const a = art, cy = FY + H * C / 2 + a.off * DY(), s = 1 + sp.art.x * .5, rot = sp.tilt.x * .07; let any = 0; a.sunS = sp.sun.x; a.boatS = sp.boat.x; const P = { ...a, t: T }, done = a.t > HIT[3] + .1; pic.p.fill(0); if (!done) fly.p.fill(0);
+  for (let y = 0, i = 0; y < AH; y++) for (let x = 0; x < AW; x++, i++) {
+    if (done) { pic.p[i] = px(RULES.paint(x, y, P), aq[i]); continue; } const l = a.L[i], u = (a.t - B0 - l * BEAT - an[i] * .05) / FL; if (u >= 1) { pic.p[i] = px(RULES.paint(x, y, P), aq[i]); continue; }
+    const e = 1 - Math.exp(-a.t * 8), r = (20 + 520 * am[i]) * e, q0 = (i % 2 ? PI : 0) + l * PI / 3 + (an[i] + aq[i] / 26) * (.42 + .3 * am[i]) - r * .0042 + a.t * 1.5; let X = a.x + Math.cos(q0) * r * .84, Y = a.y + Math.sin(q0) * r + 70 * e;
+    if (u > 0) { const q = u * u * (2.6 * u - 1.6); X += (360 + ((x + .5) * AC - W * C / 2) * s - X) * q; Y += (cy + ((y + .5) * AC - H * C / 2) * s - Y) * q; }
+    X = (X - 360) / AC + fly.w / 2 | 0; Y = Y / AC | 0; if (X >= 0 && Y >= 0 && X < fly.w - 1 && Y < fly.h - 1) { any = 1; const c = px(a.K[i], aq[i]), o = Y * fly.w + X; fly.p[o] = fly.p[o + 1] = c; if (i % 3) fly.p[o + fly.w] = c; }
+  }
+  pic.q.putImageData(pic.d, 0, 0); g.save(); g.translate(360, cy); g.rotate(rot); g.scale(s, s); box(-W * C / 2 - 16, -H * C / 2 - 4, W * C + 32, H * C + 32, 24, 'rgba(12,6,28,.4)'); box(-W * C / 2 - 16, -H * C / 2 - 16, W * C + 32, H * C + 32, 24, '#f3e3c2'); g.fillStyle = '#21183a'; g.fillRect(-W * C / 2, -H * C / 2, W * C, H * C); g.imageSmoothingEnabled = false; g.drawImage(pic.o, -W * C / 2, -H * C / 2, W * C, H * C);
+  const gl = (a.t - HIT[3] - .75) / .5; if (gl > 0 && gl < 1) { g.beginPath(); g.rect(-W * C / 2, -H * C / 2, W * C, H * C); g.clip(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); const X = -560 + 1120 * gl; g.moveTo(X, -240); g.lineTo(X + 80, -240); g.lineTo(X - 90, 240); g.lineTo(X - 170, 240); g.fill(); } g.restore();
+  if (any) { fly.q.putImageData(fly.d, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(fly.o, 360 - fly.w * AC / 2, 0, fly.w * AC, fly.h * AC); }
+}
+function hand() { // shows only when a new player has not touched anything for a while
+  if (touched || idle < 2.6 || IN || game.state !== 'play') return; const u = (T * 1.1) % 1, dn = u < .5 ? Math.sin(u * 2 * PI) : 0, x = COLX(0) + 34, y = TY + 40 - dn * 20 + 16; g.save(); if (u > .22 && u < .75) { g.globalAlpha = 1 - (u - .22) / .53; g.lineWidth = 6; g.strokeStyle = '#fff'; g.beginPath(); g.arc(COLX(0) + 20, TY + 24, 18 + 70 * (u - .22), 0, 7); g.stroke(); g.globalAlpha = 1; }
+  g.translate(x, y); g.rotate(-.35); g.lineWidth = 7; g.strokeStyle = '#241740'; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-11, -12, 22, 66, 11); g.roundRect(-13, 34, 58, 48, 18); g.stroke(); g.fill(); g.restore();
+}
+function draw() {
+  g.setTransform(1, 0, 0, 1, 0, 0); const bg = g.createLinearGradient(0, 0, 0, cv.height); bg.addColorStop(0, '#5a4688'); bg.addColorStop(1, '#35284f'); g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
+  const a = R() * 2 * PI, z = 1 + zoom + cz, fx = slow ? (slow.x - 360) * .4 : 0; g.setTransform(S * z, 0, 0, S * z, cv.width / 2, cv.height / 2); g.translate(-360 + Math.cos(a) * shake + push.x - fx * cz * 6, -VH / 2 + Math.sin(a) * shake + push.y);
+  const fy = FY + sp.frame.x * 30;
+  if (!art) { box(FX - 16, fy - 4, W * C + 32, H * C + 32, 24, 'rgba(20,12,40,.35)'); box(FX - 16, fy - 16, W * C + 32, H * C + 32, 24, '#f3e3c2'); g.fillStyle = '#21183a'; g.fillRect(FX, fy, W * C, H * C); drawSand(); g.imageSmoothingEnabled = false; g.drawImage(sand.o, FX, fy, W * C, H * C); }
+  // tray: a grid with one cell per bucket, so the whole round is visible from the start
+  const wide = PITCH * COLS + 9, left = 360 - wide / 2; box(left - 8, PIT + 6, wide + 16, TB - PIT + 8, 30, 'rgba(20,12,40,.4)'); box(left - 8, PIT - 6, wide + 16, TB - PIT + 12, 30, '#f3e3c2'); box(left, PIT + 2, wide, TB - PIT - 4, 23, '#a996d3');
+  for (let c = 0; c < COLS; c++) {
+    const q = game.cols[c], pop = IN ? Math.max(.001, IN.pop[c]) : 1, x = COLX(c);
+    for (let r = 0; r < rows; r++) { const o = q.find(b => b.row === r), w = o && live(o); box(x - PITCH / 2 + 3, PIT + 9 + r * ROW, PITCH - 6, ROW - 6, 14, !o ? '#9f8bcb' : !w.awake ? '#bcacdf' : w.no > .01 ? '#ff7a68' : '#ddd2f5'); }
+    const place = r => { const b = q[r], v = live(b), p = !v.awake ? 0 : 1 - (v.flip || 0), X = x + (v.dx || 0) + v.nudge.x * 40, Y = TY + b.row * ROW - ROW * .4 * Math.sin(PI * p) + (!v.awake ? 0 : Math.sin(T * 2.8 + c * 1.3) * (ON.fx ? 1.5 : 0)); v.x = X; v.y = Y; v.rot = v.awake ? v.nudge.x * .7 : 0; pail(b, X, Y, SZ * pop * (1 + v.big.x), { turn: Math.cos(PI * p) }); keyOn(b, SZ * pop); if (pop > .5) { if (v.ice) iceCell(b, x, b.row); if (v.lock) lockOn(b, x, cellY(b.row) + 4); } }; for (const [k, r] of game.walls) if (k === c) wallCell(x, r);
+    for (const up of [0, 1]) for (let r = 0; r < q.length; r++) if (+!!live(q[r]).awake === up) place(r);
+  }
+  g.save(); g.beginPath(); g.rect(-40, -VH, 800, VH * 3); g.clip(); g.translate(IN ? IN.belt : 0, 0); belt(); for (const p of grains) if (p.b === 3) { g.fillStyle = p.c; g.fillRect(p.x - p.z / 2, p.y - p.z / 2, p.z, p.z); }
+  for (const q of ghosts) { g.save(); g.globalAlpha = .2 * (1 - q.t / .14); g.translate(q.x, q.y); g.rotate(q.rot); g.scale(BS, BS); g.drawImage(body[q.k], -55, -42, 110, 100); g.restore(); }
+  for (const p of parts) if (p.to) dot(p);
+  const flying = []; let busy = null; game.slots.forEach(b => { if (!b) return; if (b.fly > 0) { flying.push(b); return; } if (!busy || b.n > busy.n) busy = b; onBelt(b); }); leaving.forEach(b => { if (!b.v.lift) onBelt(b); }); if (busy) look = { x: busy.v.x, y: busy.v.y };
+  g.restore(); tunnels(); leaving.forEach(b => { if (b.v.lift) bucket(b, b.v.x, b.v.y, { s: BS }); }); flying.forEach(b => { const u = clamp((b.dur - b.fly - b.slide) / RULES.FLY, 0, 1), s = SZ + (BS - SZ) * u; if (u < .6) pail(b, b.v.x, b.v.y, s, { view: 1 - u / .6 }); else bucket(b, b.v.x, b.v.y, { s }); keyOn(b, s); });
+  if (!art) { // one lamp per belt place, lit in the bucket's colour
+    const used = game.slots.filter(Boolean), n = used.length, py = BY + 122, e = 1 + sp.pips.x * .5; g.save(); g.translate(360, py); g.scale(e, e); box(-118, -22, 236, 44, 22, n > 4 ? '#a3222b' : n > 3 ? '#8a5a12' : '#1c1430'); for (let i = 0; i < SLOTS; i++) { oval(-84 + i * 42, 0, 14, 14, '#3d2f5c'); if (used[i]) { oval(-84 + i * 42, 0, 14, 14, COL[KEY[used[i].k]]); oval(-88 + i * 42, -5, 4, 3, 'rgba(255,255,255,.7)'); } } g.restore(); }
+  keys.forEach(k => keyAt(k.x, k.y, k.s, k.r));  hand(); if (dim > .01) { g.fillStyle = `rgba(18,10,36,${dim})`; g.fillRect(360 - VW, -VH, VW * 2, VH * 3); } if (art) drawArt();
+  for (const r of rings) { const q = r.t / r.d; g.globalAlpha = 1 - q; g.strokeStyle = r.c; g.lineWidth = r.w * (1 - q) + 1; g.beginPath(); g.arc(r.x, r.y, r.r * eo(q), 0, 7); g.stroke(); } g.globalAlpha = 1;
+  for (const p of grains) if (p.b !== 3) { g.fillStyle = p.c; const w = p.gold && R() < .08 ? p.z * 2 : p.z; g.fillRect(p.x - w / 2, p.y - w / 2, w, w); } for (const p of parts) if (!p.to) dot(p);
+  for (const l of letters) { const s = Math.max(.1, 1 - l.s.x * 1.4), m = (l.n - 1) / 2; g.save(); g.translate(360 + (l.i - m) * 72, FY + H * C / 2 + 30 + l.s.x * 90); g.rotate((l.i - m) * .03 + l.s.x * .3); g.scale(s, s); txt(l.c, 0, 0, 92, l.fill, l.edge); g.restore(); }
+  if (flash > .01) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(255,250,235,${Math.min(.5, flash)})`; g.fillRect(0, 0, cv.width, cv.height); }
+}
+function onBelt(b) { const v = live(b), y = v.y + sagAt(v.x), j = ON.fx && b.n && b.n < b.cap ? (R() - .5) * 2 * b.n / b.cap : 0; oval(v.x, BY + 52 + sagAt(v.x), 50 * BS, 8, 'rgba(0,0,0,.35)'); bucket(b, v.x + j, y, { s: BS }); if (b.key && !v.keyOff) keyAt(v.x + 38 * BS, y + 14 * BS, BS, -.25 + Math.sin(T * 3) * .12); if (!v.lid) txt(Math.round(v.shown * 100) + '%', v.x, BY + 88 + sagAt(v.x), 24); }
+
+// ---- input and settings
+cv.onpointerdown = e => { wake(); if (paused) return; const X = (e.clientX - innerWidth / 2) * VH / innerHeight + 360, Y = e.clientY * VH / innerHeight; if (art) { poke(X, Y); return; } if (block) { if (block.ready) start(1); return; } const c = Math.round((X - COLX(0)) / PITCH), r = Math.floor((Y - PIT - 6) / ROW); if (c < 0 || c >= COLS) return; const b = game.cols[c].find(b => b.row === r); if (b) tap(b); else if (!IN && game.walls.some(w => w[0] === c && w[1] === r)) { thump(140, .07, .22); buzz([10, 80]); } };
+addEventListener('keydown', e => { if (paused || e.repeat) return; if (/^[1-9]$/.test(e.key)) { wake(); const q = game.cols[e.key - 1]; if (q) tap(q.find(game.open) || q[0]); } });
+$('re').onclick = () => { wake(); start(1); }; $('again').onclick = () => { wake(); start(1); };
+const pause = v => { paused = v; }; $('gear').onclick = () => { wake(); pause(1); $('set').showModal(); }; $('close').onclick = () => $('set').close(); $('set').onclose = () => { pause(0); last = 0; };
+for (const k in NAMES) { const b = document.createElement('button'); b.textContent = NAMES[k]; if (k === 'fx') b.className = 'all'; b.setAttribute('aria-pressed', !!ON[k]); b.onclick = () => { ON[k] = ON[k] ? 0 : 1; b.setAttribute('aria-pressed', !!ON[k]); try { localStorage.setItem('tranh-cat', JSON.stringify(ON)); } catch { /* not saved in private mode */ } if (k === 'music' || k === 'sound') return; if (ON[k] && k === 'buzz') buzz([20, 180]); }; $(['hop', 'handle', 'count', 'gold'].includes(k) ? 'g2' : 'g1').append(b); }
+RULES.LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.textContent = l.name; if (!i) b.className = 'all'; b.setAttribute('aria-pressed', i === level); b.onclick = () => { level = i; try { localStorage.setItem('tranh-cat-chan', i); } catch { /* not saved in private mode */ } [...$('g3').children].forEach((o, j) => o.setAttribute('aria-pressed', j === i)); $('set').close(); start(1); }; $('g3').append(b); });
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); last = 0; });
+let last = 0; function loop(t) { const d = last ? Math.min(.033, (t - last) / 1000) : 0; last = t; if (!paused) update(d); else mix(); draw(); if (!window.__hold) requestAnimationFrame(loop); }
+window.__g = { set level(n) { level = n; }, get s() { return game; }, get art() { return art; }, get info() { return { T, parts: parts.length, grains: grains.length, tws: tws.length, block, IN: !!IN, leaving: leaving.length, luck }; }, tap, start, update, draw, wake, ON, loop, bus: () => ({ ac, out }) };
+resize(); start(); requestAnimationFrame(loop);
+})();
+</script></body></html>
