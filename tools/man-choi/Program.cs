@@ -9,6 +9,7 @@ using SandTilt.Rules;
 //   dotnet run -c Release -- tune 1 100,100,100,100 60 "YYTYY/##R##/TTTTT"   level 1: move buckets for 60 s until the four bots win this often
 //   dotnet run -c Release -- pictures out.ppm      every picture: still, and alive after a win
 //   dotnet run -c Release -- play 200              four bots play every level 200 times
+//   dotnet run -c Release -- waits 40              how long buckets wait for their last grains
 //   dotnet run -c Release -- scan 3 40 60          level 3: 40 rounds for seeds 1 to 60; add 400,500 to try bucket sizes
 static class Program
 {
@@ -18,6 +19,7 @@ static class Program
     {
         if (a[0] == "pictures") Pictures(a[1]);
         else if (a[0] == "play") for (int i = 0; i < Level.All.Length; i++) Console.WriteLine($"{i + 1} {Report(Level.All[i], int.Parse(a[1]))}");
+        else if (a[0] == "waits") Waits(int.Parse(a[1]));
         else if (a[0] == "tune") Tune(Level.All[int.Parse(a[1]) - 1], a[2].Split(',').Select(int.Parse).ToArray(), int.Parse(a[3]), a[4], a.Length > 5 ? int.Parse(a[5]) : 1);
         else if (a[0] == "scan") Scan(Level.All[int.Parse(a[1]) - 1], int.Parse(a[2]), int.Parse(a[3]), a.Length > 4 ? a[4].Split(',').Select(int.Parse).ToArray() : null);
     }
@@ -38,6 +40,26 @@ static class Program
             Console.WriteLine($"{Level.All[l].Name}: teal {count[1]} yellow {count[2]} red {count[3]} purple {count[4]}, {g.Total} buckets, {g.Rows} rows");
         }
         using var f = File.Create(path); f.Write(System.Text.Encoding.ASCII.GetBytes($"P6\n{w * 3} {h * n}\n255\n")); f.Write(o);
+    }
+
+    // How long buckets wait for their last grains (99% and more), in seconds.
+    static void Waits(int rounds)
+    {
+        for (int l = 0; l < Level.All.Length; l++)
+        {
+            var waits = new List<double>();
+            for (int s = 0; s < rounds; s++)
+            {
+                var g = new Game(Level.All[l]); var r = new Random(s); var since = new Dictionary<Pail, int>(); double next = 30;
+                while (g.State == GameState.Play && g.Tick < 60 * 300)
+                {
+                    if (g.Tick >= next) { var b = CarefulPlayer.Choose(g); if (b != null) g.Tap(b); next = g.Tick + 42 * (.6 + r.NextDouble() * .8); }
+                    g.Step(); foreach (var b in g.Belt) if (b != null && b.Share >= .99 && !since.ContainsKey(b)) since[b] = g.Tick;
+                    foreach (var e in g.Events) if (e.Type == Happening.Full) waits.Add(since.TryGetValue(e.Pail, out int t) ? (g.Tick - t) / 60.0 : 0); g.Events.Clear();
+                }
+            }
+            waits.Sort(); Console.WriteLine($"{l + 1}: {waits.Count} buckets, median {waits[waits.Count / 2]:0.0} s, 90% within {waits[waits.Count * 9 / 10]:0.0} s, longest {waits[^1]:0.0} s, over 1 s: {100.0 * waits.Count(w => w > 1) / waits.Count:0}%");
+        }
     }
 
     // ---- bots: how they choose, and the usual pause between two taps, in ticks

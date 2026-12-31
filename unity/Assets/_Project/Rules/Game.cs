@@ -27,7 +27,7 @@ namespace SandTilt.Rules
     /// </summary>
     public class Game
     {
-        public const int W = 80, H = 60, Slots = 5, Columns = 5, Mouth = 12, Take = 3, FlyTime = 22, GlideTime = 3, KeyTime = 60;
+        public const int W = 80, H = 60, Slots = 5, Columns = 5, Mouth = 12, Take = 3, LastGrains = 4, FlyTime = 22, GlideTime = 3, KeyTime = 60;
         public const double Loop = 100, BeltSpeed = .4;
 
         public readonly Level Level;
@@ -201,6 +201,14 @@ namespace SandTilt.Rules
                     Grid[p] = 0; b.Count++; got++; Left--; awake = true;
                     Events.Add(new GameEvent { Type = Happening.Grain, Slot = i, Pail = b, X = x, Last = Left == 0 });
                 }
+                // Nobody likes to wait for one last grain that hides somewhere: the bucket calls the nearest one.
+                int middle = x0 + Mouth / 2;
+                if (b.Count < b.Capacity && b.Capacity - b.Count <= LastGrains && middle >= 0 && middle < W)
+                {
+                    int best = -1, far = int.MaxValue;
+                    for (int p = 0; p < W * H; p++) if (Grid[p] == b.Kind) { int d = Math.Abs(p % W - middle) + H - 1 - p / W; if (d < far) { far = d; best = p; } }
+                    if (best >= 0) { Grid[best] = 0; b.Count++; Left--; awake = true; Events.Add(new GameEvent { Type = Happening.Grain, Slot = i, Pail = b, X = best % W, Last = Left == 0 }); }
+                }
                 if (b.Count < b.Capacity) continue;
                 Belt[i] = null; Events.Add(new GameEvent { Type = Happening.Full, Slot = i, Pail = b, Cell = SlotCell(i), Last = Left == 0 });
                 if (b.HasKey) keyTimer = KeyTime;
@@ -211,7 +219,7 @@ namespace SandTilt.Rules
 
             // Lost only when it is certain: nothing can be sent, the sand is at rest, and no bucket fits the bottom row.
             bool hopeless = moved == 0 && keyTimer == 0 && (BeltFull || !AnyChoice()); var floor = hopeless ? Floor() : null;
-            if (hopeless) foreach (var b in Belt) if (b != null && (b.Flying > 0 || floor[b.Kind] > 0)) hopeless = false;
+            if (hopeless) foreach (var b in Belt) if (b != null && (b.Flying > 0 || floor[b.Kind] > 0 || b.Capacity - b.Count <= LastGrains)) hopeless = false;
             stuck = hopeless ? stuck + 1 : 0;
             if (stuck <= 24) return;
             State = GameState.Lose; int blocking = 0; for (int k = 1; k < 5; k++) if (floor[k] > 0) blocking |= 1 << k;

@@ -33,6 +33,7 @@ const RULES = (() => {
   const LOOP = 100;        // belt length in grid cells, a bit longer than the screen
   const MOUTH = 12;        // how many columns of sand a bucket reaches
   const TAKE = 3;          // grains per bucket per tick
+  const LAST = 4;          // a bucket that misses no more grains than this pulls them out of the picture itself
   const BELT = 0.4;        // cells per tick (60 ticks per second)
   const FLY = 22;          // ticks from the head of the tray to landing
   const GLIDE = 3;         // ticks per cell while sliding up to the head
@@ -197,6 +198,13 @@ const RULES = (() => {
           grid[p] = 0; b.n++; got++; s.left--; awake = true;
           s.events.push({ type: 'grain', i, b, x, last: s.left === 0 });
         }
+        // Nobody likes to wait for one last grain that hides somewhere: the bucket calls the nearest one.
+        const mid = x0 + MOUTH / 2;
+        if (b.n < b.cap && b.cap - b.n <= LAST && mid >= 0 && mid < W) {
+          let best = -1, far = 1e9;
+          for (let p = 0; p < W * H; p++) if (grid[p] === b.k) { const d = Math.abs(p % W - mid) + H - 1 - Math.floor(p / W); if (d < far) { far = d; best = p; } }
+          if (best >= 0) { grid[best] = 0; b.n++; s.left--; awake = true; s.events.push({ type: 'grain', i, b, x: best % W, last: s.left === 0 }); }
+        }
         if (b.n >= b.cap) {
           s.slots[i] = null; s.events.push({ type: 'full', i, b, cell: cell(i), last: s.left === 0 });
           if (b.key) s.keyT = KEYFLY;
@@ -207,7 +215,7 @@ const RULES = (() => {
       if (s.keyT && !--s.keyT) cols.forEach(q => q.forEach(o => { if (o.lock) { o.lock = false; s.events.push({ type: 'unlock', b: o }); } }));
       // Lost only when it is certain: belt full or every bucket held, sand at rest, and nothing on the bottom row fits any bucket.
       const f = s.floor();
-      s.stuck = !moved && !s.keyT && (s.slots.every(Boolean) || !choice()) && s.slots.every(b => !b || b.fly <= 0 && !f[b.k]) ? s.stuck + 1 : 0;
+      s.stuck = !moved && !s.keyT && (s.slots.every(Boolean) || !choice()) && s.slots.every(b => !b || b.fly <= 0 && !f[b.k] && b.cap - b.n > LAST) ? s.stuck + 1 : 0;
       if (s.stuck > 24) { s.state = 'lose'; s.events.push({ type: 'lose', block: [1, 2, 3, 4].filter(k => f[k]) }); }
     };
     return s;
