@@ -74,7 +74,7 @@ namespace SandTilt
             waiting = LoadingScreen.Covering; Begin(false);
         }
 
-        void GoTo(int level) { LevelIndex = level; PlayerPrefs.SetInt("level", level); Begin(true); }
+        void GoTo(int level) { LevelIndex = level; PlayerPrefs.SetInt("level", level); PlayerPrefs.Save(); Begin(true); }
         /// <summary>The button under a finished round: on to the next level after a win, or the same one again.</summary>
         void Onward() { if (HasNext) GoTo(LevelIndex + 1); else Begin(true); }
         bool HasNext => Game.State == GameState.Win && LevelIndex + 1 < Level.All.Length;

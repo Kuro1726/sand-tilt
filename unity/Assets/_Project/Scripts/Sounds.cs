@@ -34,9 +34,9 @@ namespace SandTilt
             muffle = o.AddComponent<AudioLowPassFilter>(); muffle.cutoffFrequency = 22000f; muffle.enabled = false;
         }
 
-        public void SetSound(bool on) { SoundOn = on; PlayerPrefs.SetInt("sound", on ? 1 : 0); }
-        public void SetMusic(bool on) { MusicOn = on; PlayerPrefs.SetInt("music", on ? 1 : 0); }
-        public void SetBuzz(bool on) { Haptics.On = on; PlayerPrefs.SetInt("buzz", on ? 1 : 0); if (on) Haptics.Play(20, 180, 0); }
+        public void SetSound(bool on) { SoundOn = on; PlayerPrefs.SetInt("sound", on ? 1 : 0); PlayerPrefs.Save(); }
+        public void SetMusic(bool on) { MusicOn = on; PlayerPrefs.SetInt("music", on ? 1 : 0); PlayerPrefs.Save(); }
+        public void SetBuzz(bool on) { Haptics.On = on; PlayerPrefs.SetInt("buzz", on ? 1 : 0); PlayerPrefs.Save(); if (on) Haptics.Play(20, 180, 0); }
 
         public void Cue(string name, float volume = 1f)
         {
