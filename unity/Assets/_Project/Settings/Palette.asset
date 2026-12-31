@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b062d4a6039c36d4d84a6a014f18f0ea, type: 3}
+  m_Name: Palette
+  m_EditorClassIdentifier: 
+  Colors:
+  - {r: 0.12156863, g: 0.7019608, b: 0.7294118, a: 1}
+  - {r: 1, g: 0.78431374, b: 0.23921569, a: 1}
+  - {r: 0.93333334, g: 0.2901961, b: 0.2, a: 1}
+  - {r: 0.56078434, g: 0.37254903, b: 0.8627451, a: 1}
+  PlasticMaterials:
+  - {fileID: 2100000, guid: ab36082b213a1364ea7c6da7ce8e55dc, type: 2}
+  - {fileID: 2100000, guid: 884e89b369a4248479c06a40ad979548, type: 2}
+  - {fileID: 2100000, guid: a66833b9183f6f54d92541f0aee1663a, type: 2}
+  - {fileID: 2100000, guid: afd6facb6cdbe5f47bdb72e258d4081b, type: 2}
+  SandMaterials:
+  - {fileID: 2100000, guid: 1ab39288dbfcab44e885f46a5e463bc4, type: 2}
+  - {fileID: 2100000, guid: d1174f9b36fc6da449d777b6dc9f0042, type: 2}
+  - {fileID: 2100000, guid: 1c1d89daef37e4240a7caf5a6d90ec60, type: 2}
+  - {fileID: 2100000, guid: 0d945333755d23944a3aa4375045b48f, type: 2}
+  Ink: {fileID: 2100000, guid: 93cefc13be9bf71448d704b73d2f8a50, type: 2}
+  White: {fileID: 2100000, guid: 8d0d71d1b5cb8b14cbf01df9b56007ce, type: 2}
+  Mouth: {fileID: 2100000, guid: 8a1cff646ee2d5745bb2f61f26a76092, type: 2}
+  Tongue: {fileID: 2100000, guid: 5cf67095ff3a824428ec215974ed55e0, type: 2}
+  Tray: {fileID: 2100000, guid: f23c237bfc4509243a4b05d721678cb1, type: 2}
+  Cell: {fileID: 2100000, guid: 18c60cc81c7a7f3438767cbc126df1a8, type: 2}
+  Cream: {fileID: 2100000, guid: 82744aabe21738f43988a689cba396ea, type: 2}
+  Belt: {fileID: 2100000, guid: 192fc829d717d2d45953f8f49a204791, type: 2}
+  BeltPad: {fileID: 2100000, guid: 528c88b797acd4641adf6804f0768a22, type: 2}
+  Tunnel: {fileID: 2100000, guid: 3445fa1bc5dfcce4f84cbb7771e38cb0, type: 2}
+  Grains: {fileID: 2100000, guid: 944b4383017ad1540bd9819315922bbc, type: 2}
+  Gold: {fileID: 2100000, guid: ae268e2c16b7a7b4480fe46a9b59d065, type: 2}
+  Steel: {fileID: 2100000, guid: 924e7564f07acb64daaa0387317ddf70, type: 2}
+  Ice: {fileID: 2100000, guid: 022ec3926ae31c2468e9e50d87d0d400, type: 2}
+  IceEdge: {fileID: 2100000, guid: 4bab27c49b99dd54fbc2de468b288b04, type: 2}
+  Ground: {fileID: 2100000, guid: 9bc56ce69903a504d9962005e0a51aa3, type: 2}
+  Lamp: {fileID: 2100000, guid: 83ed17bdf979075448603803199c51c5, type: 2}
+  Warning: {fileID: 2100000, guid: 65ce272d940d04742913ed7d70c74ea8, type: 2}
+  Picture: {fileID: 2100000, guid: a39ce16082c830c4b8a8f3146caee1ea, type: 2}
+  Swirl: {fileID: 2100000, guid: a4d130fbeabe5c4489f88f31642a5d26, type: 2}
+  Buckets:
+  - {fileID: 7104104106467939088, guid: 83c87af8aae6a084ca84d5921fc5ee41, type: 3}
+  - {fileID: 2185072013168076581, guid: 417af9acd8a09b74ea2810e62573b601, type: 3}
+  - {fileID: 4630076613489695446, guid: cac75a10d9793c6488c72323a6350b24, type: 3}
+  - {fileID: 5526642265561608361, guid: 53c91da0a57fa4342941a3df1c70550d, type: 3}
+  Table: {fileID: 255649040894558685, guid: abc585d27b903ae4e85f59f22b728a0e, type: 3}
+  Wall: {fileID: 7412174410147601261, guid: 7f3209d4ca748294880634e14eabf896, type: 3}
+  Key: {fileID: 8347797217256059192, guid: aa5a7a704720f1d42b9265f4c9d6dc7e, type: 3}
+  Frame: {fileID: 4505927723310503101, guid: c8dfd5eaa7d5a504a87205e08a7e080c, type: 3}
+  IceBlock: {fileID: 512281768617053391, guid: 3cb090dca5805a14298772b598377189, type: 3}
+  Padlock: {fileID: 6596031967997356247, guid: 261cca6dfae0a5e41a5902900683e0cc, type: 3}

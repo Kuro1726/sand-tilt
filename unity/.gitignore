@@ -1,0 +1,13 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild*/
+/[Ll]ogs/
+/[Uu]serSettings/
+*.csproj
+*.sln
+*.log
+mono_crash*
+.DS_Store
+.vs/
+.idea/
