@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace SandTilt.EditorTools
 {
@@ -43,10 +43,16 @@ namespace SandTilt.EditorTools
 
         static string Download(string address)
         {
-            using var web = new HttpClient { Timeout = TimeSpan.FromSeconds(20) }; using var answer = web.GetAsync(address).GetAwaiter().GetResult();
-            // A private sheet answers with a sign-in page.
-            if (!answer.IsSuccessStatusCode || answer.Content.Headers.ContentType?.MediaType != "text/csv") throw new Exception("share it as \"anyone with the link can view\" first");
-            return System.Text.Encoding.UTF8.GetString(answer.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()).Replace("\r\n", "\n").TrimEnd('\n') + "\n";
+            string problem = "";
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                using var web = UnityWebRequest.Get(address); web.timeout = 15; web.SendWebRequest(); while (!web.isDone) System.Threading.Thread.Sleep(10);
+                // A private sheet answers with an error or a sign-in page.
+                bool answered = web.responseCode > 0; if (answered && (web.responseCode != 200 || !(web.GetResponseHeader("Content-Type") ?? "").StartsWith("text/csv"))) throw new Exception("share it as \"anyone with the link can view\" first");
+                if (web.result == UnityWebRequest.Result.Success) return System.Text.Encoding.UTF8.GetString(web.downloadHandler.data).Replace("\r\n", "\n").TrimEnd('\n') + "\n";
+                problem = web.error;
+            }
+            throw new Exception(problem);
         }
 
         /// <summary>Looks for mistakes in new words before they replace the old ones. Returns the first one, or null.</summary>
