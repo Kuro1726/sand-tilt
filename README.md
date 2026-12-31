@@ -3,13 +3,13 @@
 A 3D puzzle game for Android about pouring coloured sand into toy buckets, made with **Unity 2022.3** and **URP**.
 A picture made of sand sits in a frame. Pick a bucket and it jumps onto the belt, passes under the frame and collects its own colour. Fill every bucket and the picture comes back to life.
 
-![Loading screen, a round, the pause window and the win](Docs/unity/screens.png)
+![The three levels at the start, and the last picture after a win](Docs/unity/screens.png)
 
-Work in progress: one full round with five trays is playable, and three designed levels are next.
+Three levels, each with its own picture. The first forgives almost any tap, the second gets tense, and the third is lost by tapping without a plan.
 
 ## How it plays
 
-- 25 buckets wait in a 5 x 5 tray. Only a bucket with a free way to the top row can be picked.
+- The buckets wait in a 5 x 5 tray. Only a bucket with a free way to the top row can be picked.
 - The belt has five places. A bucket stays on it until it is full, so sending the wrong colour blocks a place.
 - Walls stand in the way, ice melts as buckets are filled, and a lock opens when the bucket with the key is full.
 - Five waiting buckets and no matching sand on the floor of the frame: the round is lost, and the blocking colours light up.
@@ -18,7 +18,15 @@ Work in progress: one full round with five trays is playable, and three designed
 
 - **4,800 grains, simulated one by one** at a fixed 60 steps a second, in plain C# with no Unity code (`unity/Assets/_Project/Rules`).
 - **Checked against a prototype.** The rules were tried out first as a web page (`Docs/man-choi.html`). A test replays whole rounds and compares a fingerprint of the sand with that page every 100 steps.
-- **Bots measure difficulty.** Careless, casual and careful players run the trays (`tools/thu-man.mjs`).
+- **Bots measure and tune difficulty.** `tools/man-choi` compiles the same rules without Unity. Four bots play each level hundreds of times, and a tuner moves buckets around until they win as often as the design asks:
+
+  | Level | Taps at random | Taps a matching colour | Plans ahead |
+  |---|---:|---:|---:|
+  | 1 Coral reef | 99% | 99% | 100% |
+  | 2 Setting sail | 42% | 68% | 100% |
+  | 3 Sand castle | 5% | 11% | 99% |
+
+- **Pictures are code.** Each one is a function from a point to a paint. The same function gives the sand, the finished picture, its movement after a win and the thumbnail in the menu.
 - **Game feel.** Springs, squash and stretch, short freezes, directional camera kicks, slow motion on the last grain, haptics of different strengths, and a win in which the sand swirls back into a moving picture.
 - **Motion runs on one clock.** Everything moves through `Tick(dt)`, so an editor tool can play a round without Play Mode and photograph any frame at any screen size.
 - **Real assets.** 45 meshes and 11 toy prefabs built by an editor script, custom shaders for plastic, ice, sand and the swirl, and 54 sound files.
