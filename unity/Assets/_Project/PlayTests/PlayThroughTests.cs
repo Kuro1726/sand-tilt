@@ -22,6 +22,12 @@ namespace SandTilt.Tests
             panel.Levels.onClick.Invoke(); Assert.IsTrue(panel.LevelPage.activeSelf); panel.StepBack(); Assert.IsTrue(panel.MainPage.activeSelf);
             panel.Resume.onClick.Invoke(); yield return new WaitForSeconds(1f); Assert.IsFalse(panel.gameObject.activeInHierarchy); Assert.AreNotEqual(still, view.Game.Offset, "the belt must move again");
             var before = view.Game; view.Hud.Pause.onClick.Invoke(); yield return new WaitForSeconds(.4f); panel.Restart.onClick.Invoke(); yield return new WaitForSeconds(.6f); Assert.AreNotSame(before, view.Game, "a new round");
+            before = view.Game; view.Hud.Retry.onClick.Invoke(); yield return new WaitForSeconds(.3f); Assert.AreNotSame(before, view.Game, "the corner button starts a new round too");
+
+            // The language key changes every word at once.
+            string code = Language.Code, tab = view.Hud.LevelName.GetComponent<UnityEngine.UI.Text>().text; view.Hud.Pause.onClick.Invoke(); yield return new WaitForSeconds(.4f);
+            panel.Tongue.onClick.Invoke(); yield return null; Assert.AreNotEqual(code, Language.Code); Assert.AreNotEqual(tab, view.Hud.LevelName.GetComponent<UnityEngine.UI.Text>().text); Assert.AreEqual(Language.Code, PlayerPrefs.GetString("language"));
+            panel.Tongue.onClick.Invoke(); yield return null; Assert.AreEqual(code, Language.Code); Assert.AreEqual(tab, view.Hud.LevelName.GetComponent<UnityEngine.UI.Text>().text);
         }
 
         /// <summary>A real Play Mode run: the computer plays, and we listen to what reaches the speaker. Any error in the console fails the test.</summary>

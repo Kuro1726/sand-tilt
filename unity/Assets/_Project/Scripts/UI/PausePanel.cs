@@ -4,13 +4,13 @@ using UnityEngine.UI;
 
 namespace SandTilt
 {
-    /// <summary>The pause window: carry on, start again, three switches, and a second page to pick a level.</summary>
+    /// <summary>The pause window: carry on, start again, switches, the language, and a second page to pick a level.</summary>
     public class PausePanel : MonoBehaviour
     {
-        [Header("Parts")] public CanvasGroup Dim; public RectTransform Card, Sleeper; public RectTransform[] Snores; public Text Title, Footer;
+        [Header("Parts")] public CanvasGroup Dim; public RectTransform Card, Sleeper; public RectTransform[] Snores; public LocalText Title; public Text Footer;
         public GameObject MainPage, LevelPage;
-        [Header("Buttons")] public Button Resume; public Button Restart, Levels, Back; public Button[] LevelChoices; public ToyToggle Sound, Music, Buzz;
-        [Header("Look")] public Sprite Plain, Chosen; public string MainTitle = "TẠM DỪNG", LevelTitle = "CHỌN MÀN";
+        [Header("Buttons")] public Button Resume; public Button Restart, Levels, Back, Tongue; public Button[] LevelChoices; public ToyToggle Sound, Music, Buzz;
+        [Header("Look")] public Sprite Plain, Chosen;
 
         /// <summary>True from the first moment of opening until the window starts to close.</summary>
         public bool Open { get; private set; }
@@ -18,10 +18,10 @@ namespace SandTilt
         public bool Holding => Open || shown > 0f;
         float shown, clock, page; Action after;
 
-        public void Bind(Sounds sounds, Action restart, Action<int> choose)
+        public void Bind(Sounds sounds, Action restart, Action<int> choose, Action language)
         {
             void Press(Button b, Action act) => b.onClick.AddListener(() => { if (!Open) return; sounds.Cue("tap"); act(); });
-            Press(Resume, () => Close()); Press(Restart, () => Close(restart)); Press(Levels, () => Turn(true)); Press(Back, () => Turn(false));
+            Press(Resume, () => Close()); Press(Restart, () => Close(restart)); Press(Levels, () => Turn(true)); Press(Back, () => Turn(false)); Press(Tongue, language);
             for (int i = 0; i < LevelChoices.Length; i++) { int n = i; Press(LevelChoices[i], () => Close(() => choose(n))); }
             Sound.Bind(sounds.SoundOn, on => { sounds.SetSound(on); sounds.Cue("tap"); }); Music.Bind(sounds.MusicOn, on => { sounds.SetMusic(on); sounds.Cue("tap"); }); Buzz.Bind(sounds.Haptics.On, on => { sounds.SetBuzz(on); sounds.Cue("tap"); });
             gameObject.SetActive(false);
@@ -33,7 +33,7 @@ namespace SandTilt
         public void Close(Action then = null) { Open = false; after = then; }
         /// <summary>The Back key of the phone: from the level page to the first page, then back to the game.</summary>
         public void StepBack() { if (LevelPage.activeSelf) Turn(false); else Close(); }
-        public void Turn(bool levels) { MainPage.SetActive(!levels); LevelPage.SetActive(levels); Title.text = levels ? LevelTitle : MainTitle; page = 0f; }
+        public void Turn(bool levels) { MainPage.SetActive(!levels); LevelPage.SetActive(levels); Title.Refresh(levels ? "levels" : "paused"); page = 0f; }
 
         public void Tick(float dt)
         {

@@ -30,5 +30,5 @@ Material:
     m_Ints: []
     m_Floats: []
     m_Colors:
-    - _Back: {r: 0.12999997, g: 0.089999996, b: 0.21999997, a: 1}
+    - _Back: {r: 0.16862746, g: 0.20784314, b: 0.3137255, a: 1}
   m_BuildTextureStacks: []

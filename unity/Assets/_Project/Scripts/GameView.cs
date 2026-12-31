@@ -14,7 +14,7 @@ namespace SandTilt
         public ToyPalette Palette; public SoundBank Bank; public Hud HudPrefab;
         public Camera View;
 
-        internal const float Pitch = 62f, StepX = 1.3f, StepZ = 1.34f, BeltZ = 5.6f, BeltTop = .4f, TrayScale = .93f, BeltScale = .84f, SeatSize = .86f, BeltTilt = 12f, TrayTilt = 14f, SleepTilt = 8f;
+        internal const float Pitch = 62f, StepX = 1.3f, StepZ = 1.34f, BeltZ = 5.6f, BeltTop = .4f, TrayScale = .85f, BeltScale = .84f, SeatSize = .86f, BeltTilt = 12f, TrayTilt = 14f, SleepTilt = 8f;
         internal const float PlayMiddle = 4.3f, WinMiddle = 8.95f, TunnelX = 3.38f, PadStep = (float)(Game.Loop / 25) * SandBoard.Cell, SeatTop = BeltTop - .115f; // the bucket leans back, so it sinks into its seat until the front edge is in too
         internal static readonly Quaternion ToCamera = Quaternion.Euler(Pitch, 0, 0);
 
@@ -242,7 +242,7 @@ namespace SandTilt
         {
             Sounds.Cue("lose"); blocking = colours; blockClock = 0f; hold = .12f; Kick(12f, -9f); int i = 0;
             foreach (var b in Game.Belt) if (b != null) { var v = pieces[b]; time.After(i++ * .05f, () => { v.Look.Mood = -1f; Hop(v, 6f, 0f); }); }
-            time.After(1.05f, Hud.ShowStuck); time.After(1.45f, () => { canRestart = true; Hud.ShowAgain(false); });
+            time.After(1.05f, Hud.ShowStuck); time.After(1.45f, () => { canRestart = true; Hud.ShowAgain("again"); });
         }
 
         IEnumerator Win(Vector3 burst)
@@ -255,7 +255,7 @@ namespace SandTilt
             grains.Burst(hero, 50, Palette.Of(ToyColor.Yellow), 5.5f, 1f, .11f, .9f, -9f); grains.Burst(hero, 25, Palette.Of(ToyColor.Red), 4.5f, 1f, .1f, .8f, -9f);
             time.Run(time.Over(.6f, t => { Board.Life.Ray = 150 * Ease.Out(t); Board.Life.Live = t; }));
             yield return time.Wait(.42f); Sounds.Cue("win_boat"); Board.Life.Friend = 1; friendPop.X = -.9f; grains.Burst(Board.PointOf(friendX, friendY), 18, new Color(.6f, .95f, .93f), 3f, 2.4f, .08f, .6f, -9f);
-            yield return time.Wait(1.1f); Hud.ShowAgain(HasNext);
+            yield return time.Wait(1.1f); Hud.ShowAgain(HasNext ? "next" : "replay");
         }
         Color SandColour(int kind) => Palette.Of((ToyColor)(kind - 1));
         Spring heroPop = new Spring(260, 9), friendPop = new Spring(240, 8);
@@ -308,14 +308,14 @@ namespace SandTilt
 
         void InTray(Piece v)
         {
-            var b = v.Pail; float flip = v.Flip; v.Look.Turn = flip; float bob = v.Awake && flip <= 0f ? .02f * Mathf.Sin(clock * 2.8f + b.Column * 1.3f) : 0f;
+            var b = v.Pail; float flip = v.Flip; v.Look.Turn = flip; v.Look.Edge = v.Awake; float bob = v.Awake && flip <= 0f ? .02f * Mathf.Sin(clock * 2.8f + b.Column * 1.3f) : 0f;
             v.Look.Position = CellAt(b.Column, b.Row) + new Vector3(v.Shake + v.Nudge.X * .5f, .08f + bob + .45f * Mathf.Sin(flip * Mathf.PI), 0f); v.Look.Lean = v.Nudge.X * -.6f;
             if (v.Hold != null && v.Pail.Locked) v.Hold.localPosition = CellAt(b.Column, b.Row) + ToCamera * new Vector3(v.Shake * .6f, .44f, -1.02f);
         }
 
         void OnBelt(Piece v, int slot, float dt)
         {
-            var b = v.Pail; var look = v.Look; Vector3 end = new Vector3(SlotX(slot), SeatTop + sag.X, BeltZ - .03f); v.Flip = look.Turn = 0f;
+            var b = v.Pail; var look = v.Look; look.Edge = false; Vector3 end = new Vector3(SlotX(slot), SeatTop + sag.X, BeltZ - .03f); v.Flip = look.Turn = 0f;
             if (b.Flying <= 0) { look.Position = end; look.Tilt = BeltTilt; look.Scale = BeltScale; look.Lean = b.Count > 0 && Game.State == GameState.Play ? Mathf.Sin(clock * 38f) * .012f * (float)b.Share : 0f; return; }
             int gone = b.FlightTime - b.Flying;
             if (gone < b.SlideTime) // first a quick slide through the empty cells to the head of the tray
@@ -346,14 +346,16 @@ namespace SandTilt
 
         void Numbers()
         {
-            for (int i = 0; i < Game.Slots; i++) { var b = Game.Belt[i]; bool on = b != null && b.Flying <= 0; float x = on ? pieces[b].Look.Position.x : 0f; Hud.Number(i, on && Mathf.Abs(x) < 3.1f, on ? pieces[b].Shown : 0f, new Vector3(x, .1f, BeltZ - .82f)); }
+            if (winning <= 0f && Mathf.Abs(kickX.X) + Mathf.Abs(kickY.X) + Mathf.Abs(zoom.X) < .001f && slow > .999f) Hud.PlaceCorners(Up(9.12f, 2.4f) + ToCamera * new Vector3(0f, SandBoard.High / 2f + .74f, 0f));
+            Hud.PlaceName(Board.Root.TransformPoint(new Vector3(0f, SandBoard.High / 2f + .47f, -.12f)));
+            for (int i = 0; i < Game.Slots; i++) { var b = Game.Belt[i]; bool on = b != null && b.Flying <= 0; float x = on ? pieces[b].Look.Position.x : 0f; Hud.Number(i, on && Mathf.Abs(x) < 2.7f, on ? pieces[b].Shown : 0f, new Vector3(x, .1f, BeltZ - .82f)); }
         }
 
         void Frame()
         {
-            Board.Root.localPosition = Up(9.55f + frame.X * .5f, 2.4f);
+            Board.Root.localPosition = Up(9.12f + frame.X * .5f, 2.4f);
             // Fit by width on a phone, by height on a wide screen.
-            float half = Mathf.Tan(View.fieldOfView * Mathf.Deg2Rad / 2f), away = Mathf.Lerp(Mathf.Max(4.02f / (half * View.aspect), 8.75f / half), Mathf.Max(3.9f / (half * View.aspect), 6.7f / half), winning) * (1f - Mathf.Clamp(zoom.X, -.1f, .12f)); float near = slowTo < 1f ? 1f - slow : 0f;
+            float half = Mathf.Tan(View.fieldOfView * Mathf.Deg2Rad / 2f), away = Mathf.Lerp(Mathf.Max(4.08f / (half * View.aspect), 8.75f / half), Mathf.Max(3.9f / (half * View.aspect), 6.7f / half), winning) * (1f - Mathf.Clamp(zoom.X, -.1f, .12f)); float near = slowTo < 1f ? 1f - slow : 0f;
             // A camera hole at the top pushes the pause button down, so the board makes room for it.
             float inset = View.targetTexture != null ? TestInset : 1f - Screen.safeArea.yMax / Screen.height, room = Mathf.Min(inset, .035f) * 2f * half * away;
             View.transform.rotation = ToCamera; View.transform.position = Up(middle + room, 1.2f) + ToCamera * new Vector3(kickX.X * .06f + slowAt.x * near * .3f, kickY.X * .06f, -away * (1f - .13f * near));

@@ -1,0 +1,22 @@
+Key,English,Vietnamese,Where
+paused,PAUSED,TẠM DỪNG,Title of the pause window
+levels,LEVELS,CHỌN MÀN,Title of the level page
+resume,Resume,Chơi tiếp,Pause window
+restart,Restart,Chơi lại,Pause window
+choose,Levels,Chọn màn,Pause window
+back,Back,Quay lại,Level page
+sound,Sound,Tiếng,Switch
+music,Music,Nhạc,Switch
+vibration,Vibration,Rung,Switch
+language,Language,Ngôn ngữ,Key that changes the language
+code,EN,VI,Shown on the language key
+level,Level {0},Màn {0},On the picture frame and the level page
+name1,Coral Reef,Rạn san hô,Level 1
+name2,Setting Sail,Ra khơi,Level 2
+name3,Sand Castle,Lâu đài cát,Level 3
+next,Next level,Màn tiếp,After a win
+again,Try again,Chơi lại,After a loss
+replay,Play again,Chơi lại,After winning the last level
+stuck,STUCK!,KẸT RỒI!,Falls in letter by letter after a loss (at most 12 letters)
+loading,LOADING,ĐANG TẢI,Loading screen
+fps,{0} fps,{0} hình/giây,Small line under the pause window

@@ -16,7 +16,7 @@ function key(w,h,r,c,{lip=16,edge=7}={}){const g=make(w,h);
  rr(g,edge,edge,w-2*edge,H,r-edge);g.fillStyle=q;g.fill();
  g.save();rr(g,edge,edge,w-2*edge,H,r-edge);g.clip();g.lineWidth=7;g.strokeStyle='rgba(255,255,255,.42)';rr(g,edge+1,edge+3,w-2*edge-2,H+30,r-edge);g.stroke();g.restore();
  return g}
-for(const [n,c] of [['orange',C.orange],['purple','#7d62b8'],['cream','#ffeecb'],['teal',C.teal]])save('btn_'+n,key(160,176,56,c));
+for(const [n,c] of [['orange',C.orange],['blue','#3f80b8'],['cream','#ffeecb'],['teal',C.teal]])save('btn_'+n,key(160,176,56,c));
 // Switched off: the key is pressed in, so light comes from the other side.
 {const g=make(160,176);rr(g,0,0,160,176,56);g.fillStyle=INK;g.fill();rr(g,7,7,146,162,49);g.fillStyle='#3b2c60';g.fill();g.save();g.clip();g.lineWidth=16;g.strokeStyle='rgba(0,0,0,.28)';rr(g,3,5,154,190,52);g.stroke();g.restore();save('btn_off',g)}
 {const g=make(176,176);rr(g,0,0,176,176,60);g.fillStyle='rgba(30,18,56,.92)';g.fill();rr(g,6,6,164,164,54);g.fillStyle='#43326b';g.fill();g.save();g.clip();g.lineWidth=6;g.strokeStyle='rgba(255,255,255,.2)';rr(g,7,9,162,200,53);g.stroke();g.restore();save('btn_corner',g)}
@@ -24,7 +24,7 @@ for(const [n,c] of [['orange',C.orange],['purple','#7d62b8'],['cream','#ffeecb']
 // The panel is framed like the picture in the game.
 {const g=make(320,360);g.save();g.shadowColor='rgba(20,8,44,.55)';g.shadowBlur=26;g.shadowOffsetY=14;rr(g,30,20,260,300,76);g.fillStyle=INK;g.fill();g.restore();
  rr(g,37,27,246,286,69);g.fillStyle='#d3bd92';g.fill();rr(g,37,27,246,276,69);g.fillStyle=CREAM;g.fill();g.save();g.clip();g.lineWidth=6;g.strokeStyle='rgba(255,255,255,.8)';rr(g,38,30,244,300,68);g.stroke();g.restore();
- rr(g,59,49,202,232,50);g.fillStyle='#3b2b62';g.fill();rr(g,59,57,202,224,50);let q=g.createLinearGradient(0,57,0,281);q.addColorStop(0,'#6a529e');q.addColorStop(1,'#5a4489');g.fillStyle='#614a93';g.fill();save('panel',g)}
+ rr(g,59,49,202,232,50);g.fillStyle='#1f4468';g.fill();rr(g,59,57,202,224,50);let q=g.createLinearGradient(0,57,0,281);q.addColorStop(0,'#3a719f');q.addColorStop(1,'#2c5c88');g.fillStyle='#326592';g.fill();save('panel',g)}
 save('plate',key(200,200,60,C.teal,{lip:18,edge:8}));
 {const g=make(240,72);rr(g,0,0,240,72,36);g.fillStyle=INK;g.fill();rr(g,8,8,224,56,28);g.fillStyle='#3a2a62';g.fill();g.save();g.clip();g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,240,18);g.restore();save('bar',g)}
 

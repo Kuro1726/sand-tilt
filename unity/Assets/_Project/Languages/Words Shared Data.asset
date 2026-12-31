@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: Words Shared Data
+  m_EditorClassIdentifier: 
+  m_TableCollectionName: Words
+  m_TableCollectionNameGuidString: e79e3e72d66c88241bd1c3ac37e2a24d
+  m_Entries:
+  - m_Id: 2637160448
+    m_Key: paused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2679103488
+    m_Key: levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2679103489
+    m_Key: resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2679103490
+    m_Key: restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297792
+    m_Key: choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297793
+    m_Key: back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297794
+    m_Key: sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297795
+    m_Key: music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297796
+    m_Key: vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297797
+    m_Key: language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297798
+    m_Key: code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297799
+    m_Key: level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297800
+    m_Key: name1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297801
+    m_Key: name2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297802
+    m_Key: name3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297803
+    m_Key: next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297804
+    m_Key: again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297805
+    m_Key: stuck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297806
+    m_Key: loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297807
+    m_Key: fps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6335260254208
+    m_Key: replay
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 6732945933539213336
+  references:
+    version: 2
+    RefIds:
+    - rid: 6732945933539213336
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1798739362964

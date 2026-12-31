@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: Words_en
+  m_EditorClassIdentifier: 
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: e79e3e72d66c88241bd1c3ac37e2a24d, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 2637160448
+    m_Localized: PAUSED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2679103488
+    m_Localized: LEVELS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2679103489
+    m_Localized: Resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2679103490
+    m_Localized: Restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297792
+    m_Localized: Levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297793
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297794
+    m_Localized: Sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297795
+    m_Localized: Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297796
+    m_Localized: Vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297797
+    m_Localized: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297798
+    m_Localized: EN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297799
+    m_Localized: Level {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297800
+    m_Localized: Coral Reef
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297801
+    m_Localized: Setting Sail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297802
+    m_Localized: Sand Castle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297803
+    m_Localized: Next level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297804
+    m_Localized: Try again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297805
+    m_Localized: STUCK!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297806
+    m_Localized: LOADING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297807
+    m_Localized: '{0} fps'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6335260254208
+    m_Localized: Play again
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

@@ -3,7 +3,7 @@
 A 3D puzzle game for Android about pouring coloured sand into toy buckets, made with **Unity 2022.3** and **URP**.
 A picture made of sand sits in a frame. Pick a bucket and it jumps onto the belt, passes under the frame and collects its own colour. Fill every bucket and the picture comes back to life.
 
-![The three levels at the start, and the last picture after a win](Docs/unity/screens.png)
+![Two levels at the start, the third in play, and its picture after a win](Docs/unity/screens.png)
 
 Three levels, each with its own picture. The first forgives almost any tap, the second gets tense, and the third is lost by tapping without a plan.
 
@@ -13,6 +13,7 @@ Three levels, each with its own picture. The first forgives almost any tap, the 
 - The belt has five places. A bucket stays on it until it is full, so sending the wrong colour blocks a place.
 - Walls stand in the way, ice melts as buckets are filled, and a lock opens when the bucket with the key is full.
 - Five waiting buckets and no matching sand on the floor of the frame: the round is lost, and the blocking colours light up.
+- A bucket that misses only its last four grains calls them out of the picture, so nobody waits for one lost grain.
 
 ## What is inside
 
@@ -22,14 +23,15 @@ Three levels, each with its own picture. The first forgives almost any tap, the 
 
   | Level | Taps at random | Taps a matching colour | Plans ahead |
   |---|---:|---:|---:|
-  | 1 Coral reef | 99% | 99% | 100% |
-  | 2 Setting sail | 42% | 68% | 100% |
-  | 3 Sand castle | 5% | 11% | 99% |
+  | 1 Coral Reef | 99% | 99% | 100% |
+  | 2 Setting Sail | 47% | 71% | 100% |
+  | 3 Sand Castle | 7% | 11% | 99% |
 
 - **Pictures are code.** Each one is a function from a point to a paint. The same function gives the sand, the finished picture, its movement after a win and the thumbnail in the menu.
 - **Game feel.** Springs, squash and stretch, short freezes, directional camera kicks, slow motion on the last grain, haptics of different strengths, and a win in which the sand swirls back into a moving picture.
 - **Motion runs on one clock.** Everything moves through `Tick(dt)`, so an editor tool can play a round without Play Mode and photograph any frame at any screen size.
-- **Real assets.** 45 meshes and 11 toy prefabs built by an editor script, custom shaders for plastic, ice, sand and the swirl, and 54 sound files.
+- **Two languages.** English and Vietnamese through Unity Localization, switched in the pause menu. All words live in one table, `Languages/words.csv`, which opens in Google Sheets. Tests check that no word, language or letter of the font is missing.
+- **Real assets.** 51 meshes and 11 toy prefabs built by an editor script, custom shaders for plastic, ice, sand and the swirl, and 54 sound files.
 
 ## Run it
 

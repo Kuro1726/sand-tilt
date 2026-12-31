@@ -1,1 +1,17 @@
-{ "name": "SandTilt.Editor", "rootNamespace": "SandTilt.EditorTools", "references": ["SandTilt", "SandTilt.Rules", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"], "includePlatforms": ["Editor"] }
+{
+  "name": "SandTilt.Editor",
+  "rootNamespace": "SandTilt.EditorTools",
+  "references": [
+    "SandTilt",
+    "SandTilt.Rules",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.Localization",
+    "Unity.Localization.Editor",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

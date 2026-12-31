@@ -17,17 +17,19 @@ Game xếp xô hứng cát, 3D, cho Android. Unity 2022.3.62f3, URP 14. Có ba m
 | `Scripts/GameView.cs` | Nghe luật báo gì rồi diễn: xô lật, trượt, nhảy, nổ, thắng, thua |
 | `Scripts/SandBoard.cs` | Khung tranh: cát đang rơi và bức tranh sống lúc thắng |
 | `Prefabs/Toys/` | Xô (một gốc, bốn bản màu), bàn chơi, khung tranh, tường, băng, ổ khoá, chìa |
-| `Art/Models/` | 45 file mô hình các prefab trên dùng |
+| `Art/Models/` | 51 file mô hình các prefab trên dùng |
 | `Editor/ModelBaker.cs`, `Scripts/ToyMesh.cs` | Xưởng nặn mô hình: đổi số đo rồi chạy **Sand Tilt > Rebuild models**, file cũ được ghi đè nên cảnh không mất liên kết. Chỉnh tay trong prefab sẽ bị ghi đè |
 | `Scripts/Bucket.cs`, `IceBlock.cs`, `Padlock.cs`, `Table.cs` | Cách các prefab đó cử động. Chỉ miệng xô, hạt cát và cát xoáy lúc thắng là hình tính lúc chơi |
-| `Scripts/UI/Hud.cs` | Nút, số phần trăm, chữ thua |
+| `Scripts/UI/Hud.cs` | Nút, số màn, số phần trăm, chữ thua |
+| `Languages/words.csv` | Mọi chữ trong game, mỗi cột một ngôn ngữ. Sửa ở đây (mở được bằng Google Sheet, tải về dạng CSV) rồi chạy **Sand Tilt > Update words from the file**; đừng sửa tay các bảng bên cạnh |
+| `Scripts/UI/Language.cs`, `LocalText.cs` | Đổi ngôn ngữ và nhớ lựa chọn; chữ tự đổi theo |
 | `Audio/`, `Scripts/Sounds.cs` | File tiếng và nơi phát; mỗi tên là một khoảnh khắc, kèm nhịp rung. Thu lại từ bản web: `node ../tools/thu-tieng/thu.mjs` |
 | `Scripts/Haptics.cs` | Rung có độ mạnh trên Android 8 trở lên |
 | `Prefabs/UI/`, `Scenes/Loading.unity` | Giao diện: sửa trực tiếp trong Unity. Menu **Sand Tilt > Reset menus** trả về bố cục gốc và xoá mọi chỉnh tay |
 | `Art/UI/` | Ảnh nút, khung, biểu tượng, logo, icon. Vẽ lại: `node ../tools/ve-giao-dien/ve.mjs`; ảnh xô chụp từ xô 3D bằng **Sand Tilt > Bake bucket pictures** |
 | `Fonts/` | Nunito Black, giấy phép OFL đi kèm |
-| `Shaders/` | Nhựa bóng, hạt cát, băng, cát xoáy lúc thắng |
-| `Tests/` | So luật với bản web từng hạt (`web-trace.txt`), hai luật chính, và máy chơi cẩn thận thắng được mọi màn |
+| `Shaders/` | Nhựa bóng, hạt cát, băng, cát xoáy lúc thắng, viền đậm quanh xô bấm được |
+| `Tests/` | So luật với bản web từng hạt (`web-trace.txt`, ghi lại bằng `node ../tools/web-trace.mjs`), hai luật chính, và máy chơi cẩn thận thắng được mọi màn |
 | `Editor/Shots.cs` | Máy tự chơi và chụp ảnh ở mọi cỡ màn |
 
 Mô hình 3D, nút và tiếng tự làm bằng công cụ trong repo, lưu thành file. Bốn tranh (cảnh biển, xô tím mở mắt, xô tím cười, icon) vẽ bằng AI Nano Banana theo lời tả và xô 3D của game; ba xô bạn trên màn loading là xô của icon đổi màu bằng code; bản gốc cùng lời tả ở `../tools/ve-giao-dien/goc`. Phông chữ Nunito dùng theo giấy phép OFL.

@@ -47,6 +47,7 @@ MonoBehaviour:
   Warning: {fileID: 2100000, guid: 65ce272d940d04742913ed7d70c74ea8, type: 2}
   Picture: {fileID: 2100000, guid: a39ce16082c830c4b8a8f3146caee1ea, type: 2}
   Swirl: {fileID: 2100000, guid: a4d130fbeabe5c4489f88f31642a5d26, type: 2}
+  Outline: {fileID: 2100000, guid: cf806ca8757da8140ae0a479c3d4d359, type: 2}
   Buckets:
   - {fileID: 7104104106467939088, guid: 83c87af8aae6a084ca84d5921fc5ee41, type: 3}
   - {fileID: 2185072013168076581, guid: 417af9acd8a09b74ea2810e62573b601, type: 3}

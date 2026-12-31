@@ -142,6 +142,7 @@ namespace SandTilt.EditorTools
             var grip = Piece("Handle", b.handle, handleMesh, main);
             b.sand = Piece("Sand", shell, sandMesh, grains, false).transform;
             b.lid = Node("Lid", shell); b.plastic = new[] { body, grip, Piece("Top", b.lid, lidMesh, main) };
+            b.edge = Piece("Body line", shell, bodyMesh, p.Outline, false).gameObject;
 
             b.awake = Node("Awake", shell); b.asleep = Node("Asleep", shell);
             b.openEyes = Piece("Open eyes", b.awake, whites, white, false).gameObject; b.pupils = new Transform[2];
@@ -161,11 +162,11 @@ namespace SandTilt.EditorTools
         }
 
         // ---- things that hold a bucket
-        /// <summary>A solid block that fills a cell. Nothing passes through it.</summary>
+        /// <summary>A solid block that fills a cell. Neighbours touch, so a row of walls reads as one quiet piece of the tray.</summary>
+        const float WallHeight = .34f, Line = .055f;
         static Transform MakeWall(ToyPalette p)
         {
-            var root = Node("Wall", null); float w = StepX - .06f, d = StepZ - .06f;
-            Slab("Block", root, default, new Vector3(w, .62f, d), .2f, .1f, p.Cream, true, "Wall"); Slab("Top", root, Vector3.up * .58f, new Vector3(w - .24f, .07f, d - .24f), .14f, .03f, p.Tunnel, true, "Wall top"); return root;
+            var root = Node("Wall", null); Slab("Block", root, default, new Vector3(StepX + .02f, WallHeight, StepZ + .02f), .02f, .012f, p.Tray, true, "Wall"); Slab("Line", root, Vector3.up * (WallHeight - .05f), new Vector3(StepX + .02f + 2 * Line, .04f, StepZ + .02f + 2 * Line), .02f + Line, .008f, p.Cream, false, "Wall line"); return root;
         }
 
         static IceBlock MakeIce(ToyPalette p)
@@ -239,11 +240,18 @@ namespace SandTilt.EditorTools
         static Table MakeTable(ToyPalette p)
         {
             var table = new GameObject("Table").AddComponent<Table>(); var set = table.transform;
-            Slab("Ground", set, new Vector3(0, -.62f, 4), new Vector3(60, .2f, 60), .1f, .02f, p.Ground, false);
+            Slab("Ground", set, new Vector3(0, -.15f, 4), new Vector3(60, .2f, 60), .1f, .02f, p.Ground, false);
 
             float w = StepX * 5, d = StepZ * 5;
-            Slab("Tray edge", set, new Vector3(0, -.42f, 0), new Vector3(w + .52f, .46f, d + .52f), .36f, .1f, p.Cream);
-            Slab("Tray", set, new Vector3(0, -.12f, 0), new Vector3(w + .2f, .17f, d + .2f), .26f, .03f, p.Tray, false);
+            // The shore fills the screen below the belt, from edge to edge. The places of the buckets are cut into it, and walls are more of the same.
+            // A cream line runs along every edge: a flat slab, a little wider and a touch lower than the shore on it.
+            const float far = 14f, low = .06f, top = low + WallHeight; float left = w / 2f;
+            void Shore(string name, Vector3 at, float wide, float deep, float corner) { Slab(name, set, at, new Vector3(wide, WallHeight, deep), corner, .012f, p.Tray); Slab(name + " line", set, at + Vector3.up * (WallHeight - .05f), new Vector3(wide + 2 * Line, .04f, deep + 2 * Line), corner + Line, .008f, p.Cream, false); }
+            foreach (float s in new[] { -1f, 1f }) Shore("Shore side", new Vector3(s * (left + far / 2f), low, d / 2f - far / 2f), far, far, .3f);
+            Shore("Shore", new Vector3(0, low, -d / 2f - far / 2f), w + .8f, far, .02f);
+            // A starfish and a shell lie on the empty strip at the bottom of tall phones, in the colours of the shore.
+            var star = Node("Starfish", set, new Vector3(-2.35f, top, -d / 2f - .95f)); for (int i = 0; i < 5; i++) { var arm = Part("Arm", star, ball, p.Tunnel, Quaternion.Euler(0, i * 72f + 12f, 0) * Vector3.forward * .19f, false); arm.localRotation = Quaternion.Euler(0, i * 72f + 12f, 0); arm.localScale = new Vector3(.2f, .12f, .46f); }
+            var shell = Node("Shell", set, new Vector3(2.4f, top, -d / 2f - 1.05f)); for (int i = 0; i < 5; i++) { var turn = Quaternion.Euler(0, (i - 2) * 24f - 14f, 0); var rib = Part("Rib", shell, ball, p.Cream, turn * Vector3.forward * .2f, false); rib.localRotation = turn; rib.localScale = new Vector3(.15f, .13f, .46f - .05f * Mathf.Abs(i - 2)); }
             for (int c = 0; c < 5; c++) for (int r = 0; r < 5; r++) Slab("Cell", set, CellAt(c, r) + Vector3.up * .035f, new Vector3(StepX - .08f, .03f, StepZ - .08f), .2f, .012f, p.Cell, false);
 
             var belt = table.Belt = Node("Belt", set, new Vector3(0, 0, BeltZ));
@@ -275,9 +283,15 @@ namespace SandTilt.EditorTools
             var quad = new Mesh { name = "Picture" }; quad.vertices = new[] { new Vector3(-x, -y), new Vector3(x, -y), new Vector3(-x, y), new Vector3(x, y) }; quad.uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one };
             quad.triangles = new[] { 0, 2, 1, 1, 2, 3 }; quad.normals = new[] { Vector3.back, Vector3.back, Vector3.back, Vector3.back }; quad.RecalculateBounds(); Part("Sand", root, quad, p.Picture, default, false);
             // The frame stands on its back, so each side is a slab turned to face the player.
-            void Side(string name, string model, Vector3 at, float w, float h) => Slab(name, root, at + Vector3.forward * .22f, new Vector3(w, .36f, h), .1f, .07f, p.Cream, false, model).localRotation = Quaternion.Euler(-90, 0, 0);
+            void Side(string name, string model, Vector3 at, float w, float h)
+            {
+                Slab(name, root, at + Vector3.forward * .22f, new Vector3(w, .36f, h), .1f, .07f, p.Cream, false, model).localRotation = Quaternion.Euler(-90, 0, 0);
+                Slab(name + " line", root, at + Vector3.forward * .24f, new Vector3(w + .07f, .3f, h + .07f), .135f, .02f, p.Lamp, false, model + " line").localRotation = Quaternion.Euler(-90, 0, 0);
+            }
             Side("Top", "Frame long", new Vector3(0, y + t / 2, 0), SandBoard.Wide + 2 * t, t); Side("Bottom", "Frame long", new Vector3(0, -y - t / 2, 0), SandBoard.Wide + 2 * t, t);
-            Side("Left", "Frame short", new Vector3(-x - t / 2, 0, 0), t, SandBoard.High + 2 * t); Side("Right", "Frame short", new Vector3(x + t / 2, 0, 0), t, SandBoard.High + 2 * t); return root;
+            Side("Left", "Frame short", new Vector3(-x - t / 2, 0, 0), t, SandBoard.High + 2 * t); Side("Right", "Frame short", new Vector3(x + t / 2, 0, 0), t, SandBoard.High + 2 * t);
+            // The level number stands on this tab.
+            Side("Level tab", "Level tab", new Vector3(0, y + t + .2f, .02f), 2.3f, .72f); return root;
         }
     }
 }

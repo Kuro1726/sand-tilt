@@ -20,7 +20,7 @@ namespace SandTilt.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.companyName = "Kuro1726"; PlayerSettings.productName = "Sand Tilt";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.bundleVersion = "0.9"; PlayerSettings.Android.bundleVersionCode = 9;
+            PlayerSettings.bundleVersion = "0.10"; PlayerSettings.Android.bundleVersionCode = 10;
             Pipeline(); AssetDatabase.ImportAsset(Root + "Art", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate); Look();
             var palette = Palette(); ModelBaker.Bake(palette);
             Scene(palette, SamplePath); Scene(palette, GamePath);
@@ -94,14 +94,15 @@ namespace SandTilt.EditorTools
         static ToyPalette Palette()
         {
             var p = Asset(Root + "Settings/Palette.asset", ScriptableObject.CreateInstance<ToyPalette>);
+            // The scenery stays pale and never uses a colour of the toys: only sand and buckets are bright.
             string[] names = { "Teal", "Yellow", "Red", "Purple" }, hex = { "#1fb3ba", "#ffc83d", "#ee4a33", "#8f5fdc" };
             p.Colors = new Color[4]; p.PlasticMaterials = new Material[4]; p.SandMaterials = new Material[4];
             for (int i = 0; i < 4; i++) { p.Colors[i] = Hex(hex[i]); p.PlasticMaterials[i] = Toy("Plastic " + names[i], hex[i], 1f); p.SandMaterials[i] = Toy("Sand " + names[i], hex[i], 0f, 1f); }
             p.Ink = Toy("Ink", "#1b1430", .12f); p.White = Toy("White", "#ffffff", .6f); p.Mouth = Toy("Mouth", "#5a1026", 0f); p.Tongue = Toy("Tongue", "#ff8d9b", 0f);
-            p.Tray = Toy("Tray", "#a28bd4", .1f); p.Cell = Toy("Cell", "#c3b2ea", .1f); p.Cream = Toy("Cream", "#f6e6c4", .5f);
-            p.Belt = Toy("Belt", "#2b2046", .3f); p.BeltPad = Toy("Belt pad", "#8572b6", .3f); p.Tunnel = Toy("Tunnel", "#7d62b8", .7f); p.Grains = Toy("Grains", "#ffffff", 0f);
-            p.Gold = Toy("Gold", "#ffc23d", 1f); p.Steel = Toy("Steel", "#d8cfee", 1f); p.IceEdge = Toy("Ice edge", "#3f8fc4", .4f); p.Ground = Toy("Ground", "#5b4689", 0f); p.Lamp = Toy("Lamp bar", "#2b2046", .4f); p.Warning = Toy("Warning", "#ffb733", 0f);
-            p.Ice = Custom("Ice", "SandTilt/Ice"); p.Picture = Custom("Picture", "SandTilt/SandPicture"); p.Swirl = Custom("Swirl", "SandTilt/Swirl");
+            p.Tray = Toy("Tray", "#e0bd86", .1f); p.Cell = Toy("Cell", "#e4f5f7", .1f); p.Cream = Toy("Cream", "#fff8e8", .5f);
+            p.Belt = Toy("Belt", "#2f3f60", .3f); p.BeltPad = Toy("Belt pad", "#6f83ab", .3f); p.Tunnel = Toy("Tunnel", "#b98d5e", .7f); p.Grains = Toy("Grains", "#ffffff", 0f);
+            p.Gold = Toy("Gold", "#ffc23d", 1f); p.Steel = Toy("Steel", "#d8cfee", 1f); p.IceEdge = Toy("Ice edge", "#3f8fc4", .4f); p.Ground = Toy("Ground", "#bfe4ec", 0f); p.Lamp = Toy("Lamp bar", "#2f3f60", .4f); p.Warning = Toy("Warning", "#ffb733", 0f);
+            p.Ice = Custom("Ice", "SandTilt/Ice"); p.Picture = Custom("Picture", "SandTilt/SandPicture"); p.Picture.SetColor("_Back", Hex("#2b3550")); EditorUtility.SetDirty(p.Picture); p.Swirl = Custom("Swirl", "SandTilt/Swirl"); p.Outline = Custom("Outline", "SandTilt/Outline"); p.Outline.SetFloat("_Width", .015f); p.Outline.SetColor("_BaseColor", Hex("#26345a"));
             EditorUtility.SetDirty(p);
             return p;
         }
@@ -125,7 +126,7 @@ namespace SandTilt.EditorTools
         {
             var hud = UiSetup.HudPrefab(); var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
-            cam.tag = "MainCamera"; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Hex("#54407f"); cam.fieldOfView = 20f; cam.nearClipPlane = 1f; cam.farClipPlane = 90f;
+            cam.tag = "MainCamera"; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Hex("#bfe4ec"); cam.fieldOfView = 20f; cam.nearClipPlane = 10f; cam.farClipPlane = 90f;
             cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             var light = new GameObject("Key light", typeof(Light)).GetComponent<Light>();
             light.type = LightType.Directional; light.color = Hex("#fff3e2"); light.intensity = .85f; light.shadows = LightShadows.Soft; light.shadowStrength = 1f;

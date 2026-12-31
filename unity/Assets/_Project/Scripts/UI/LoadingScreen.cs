@@ -16,7 +16,7 @@ namespace SandTilt
 
         /// <summary>True while the game is hidden behind this screen.</summary>
         public static bool Covering { get; private set; }
-        float clock, share, cheer = -1f; Spring squash = new Spring(260, 9);
+        float clock, share, cheer = -1f; string loading = "LOADING"; bool told; Spring squash = new Spring(260, 9);
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Covering = false;
 
         IEnumerator Start()
@@ -24,6 +24,8 @@ namespace SandTilt
             Application.targetFrameRate = 60; Covering = true;
             Application.backgroundLoadingPriority = ThreadPriority.High; // nobody is playing yet: spend more of each frame on setting up the scene, or slow phones wait long at a full bar
             DontDestroyOnLoad(gameObject); Version.text = "v" + Application.version; Show(0f, 0f); yield return null;
+            // The words come first: a scene that waits for permission holds up everything queued behind it, on a phone also the words.
+            for (float t = 0f; !Language.Ready && t < 10f; t += Time.unscaledDeltaTime) { yield return null; Show(Mathf.Min(Time.unscaledDeltaTime, 1f / 30f), 0f); }
             var load = SceneManager.LoadSceneAsync("Game"); load.allowSceneActivation = false; // Unity stops at 0.9 until we let the scene in
             while (share < 1f) { yield return null; float dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f); Show(dt, clock < .45f ? 0f : Mathf.MoveTowards(share, load.progress / .9f, dt / ShortestTime)); }
             for (float t = 0f; t < .55f; t += Time.unscaledDeltaTime) { yield return null; Show(Mathf.Min(Time.unscaledDeltaTime, 1f / 30f), 1f); } // the bucket jumps for joy
@@ -38,7 +40,7 @@ namespace SandTilt
         public void Show(float dt, float toShare)
         {
             clock += dt; if (toShare >= 1f && share < 1f) cheer = clock; share = toShare; squash.Step(dt);
-            Bar.fillAmount = Mathf.Lerp(.07f, 1f, share); string words = "ĐANG TẢI" + new string('.', 1 + (int)(clock * 2.6f) % 3); if (Words.text != words) Words.text = words;
+            Bar.fillAmount = Mathf.Lerp(.07f, 1f, share); if (!told && Application.isPlaying && Language.Ready) { told = true; loading = Language.Say("loading"); } string words = loading + new string('.', 1 + (int)(clock * 2.6f) % 3); if (Words.text != words) Words.text = words;
             float foot = Ease.Out((clock - .3f) / .3f); Foot.alpha = foot; ((RectTransform)Foot.transform).anchoredPosition = new Vector2(0f, -40f * (1f - foot));
 
             // The name falls from above and lands with a bounce; the bucket feels it.

@@ -34,19 +34,19 @@ namespace SandTilt.Rules
         /// <summary>The levels of the game, easy to hard.</summary>
         public static readonly Level[] All =
         {
-            new Level { Name = "Rạn san hô", Picture = new Reef(), Map = "TTRYT/##Y##/TTYT#/##T##/TTRT#" },
-            new Level { Name = "Ra khơi", Map = "TTYPT/##T##/YPRTT/#R###/PRYRP", Ice = new[] { new Cell(2, 1, 3), new Cell(1, 3, 5) } },
-            new Level { Name = "Lâu đài cát", Picture = new SandCastle(), Map = "TTYTT/R#P#Y/RYRYP/PPPPP/RYPRP", Ice = new[] { new Cell(0, 1, 3) }, Lock = new Cell(2, 1), Key = new Cell(4, 2) },
+            new Level { Name = "Coral Reef", Picture = new Reef(), Map = "TTRYT/##Y##/TTYT#/##T##/TTRT#" },
+            new Level { Name = "Setting Sail", Map = "TTYPT/##T##/YPRTT/#R###/PRYRP", Ice = new[] { new Cell(2, 1, 3), new Cell(1, 3, 5) } },
+            new Level { Name = "Sand Castle", Picture = new SandCastle(), Map = "TTYTT/R#P#Y/RYRYP/PPPPP/RYPRP", Ice = new[] { new Cell(0, 1, 3) }, Lock = new Cell(2, 1), Key = new Cell(4, 2) },
         };
 
         /// <summary>One tray for every kind of obstacle. The tests replay them against the web prototype.</summary>
         public static readonly Level[] Samples =
         {
-            new Level { Name = "Không có", Capacity = 205, Seed = 3 },
-            new Level { Name = "Tường", Capacity = 220, Seed = 2, Walls = new[] { new Cell(1, 0), new Cell(3, 0) } },
-            new Level { Name = "Băng", Capacity = 205, Seed = 3, Ice = new[] { new Cell(1, 1, 2), new Cell(3, 1, 3), new Cell(2, 2, 5) } },
-            new Level { Name = "Khoá", Capacity = 205, Seed = 3, Lock = new Cell(2, 1), Key = new Cell(0, 1) },
-            new Level { Name = "Cả ba", Capacity = 220, Seed = 6, Walls = new[] { new Cell(1, 0), new Cell(3, 0) }, Ice = new[] { new Cell(2, 1, 3) }, Lock = new Cell(4, 2), Key = new Cell(0, 2) },
+            new Level { Name = "Plain", Capacity = 205, Seed = 3 },
+            new Level { Name = "Walls", Capacity = 220, Seed = 2, Walls = new[] { new Cell(1, 0), new Cell(3, 0) } },
+            new Level { Name = "Ice", Capacity = 205, Seed = 3, Ice = new[] { new Cell(1, 1, 2), new Cell(3, 1, 3), new Cell(2, 2, 5) } },
+            new Level { Name = "Lock", Capacity = 205, Seed = 3, Lock = new Cell(2, 1), Key = new Cell(0, 1) },
+            new Level { Name = "All three", Capacity = 220, Seed = 6, Walls = new[] { new Cell(1, 0), new Cell(3, 0) }, Ice = new[] { new Cell(2, 1, 3) }, Lock = new Cell(4, 2), Key = new Cell(0, 2) },
         };
     }
 }

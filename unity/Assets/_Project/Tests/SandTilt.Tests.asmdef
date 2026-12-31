@@ -1,1 +1,22 @@
-{ "name": "SandTilt.Tests", "references": ["SandTilt", "SandTilt.Rules", "UnityEngine.TestRunner", "UnityEditor.TestRunner"], "includePlatforms": ["Editor"], "overrideReferences": true, "precompiledReferences": ["nunit.framework.dll"], "autoReferenced": false, "defineConstraints": ["UNITY_INCLUDE_TESTS"] }
+{
+  "name": "SandTilt.Tests",
+  "references": [
+    "SandTilt",
+    "SandTilt.Rules",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Unity.Localization",
+    "Unity.Localization.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

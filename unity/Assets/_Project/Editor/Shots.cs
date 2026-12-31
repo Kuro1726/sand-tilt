@@ -64,7 +64,18 @@ namespace SandTilt.EditorTools
             Debug.Log("SHOTS DONE");
         }
 
-        /// <summary>Plays the real game and photographs it. Args: -shots "name|w|h|level|player|frames". Players: careful, bump (any open bucket), none.</summary>
+        // Tries other colours for one photo without saving them: "Ground=f0dcb8,Cell=ffffff".
+        static System.Collections.Generic.List<(Material, string, Color)> Try(ToyPalette palette, string looks)
+        {
+            var before = new System.Collections.Generic.List<(Material, string, Color)>();
+            foreach (var look in looks.Split(','))
+            {
+                var k = look.Split('='); ColorUtility.TryParseHtmlString("#" + k[1], out var c); var m = (Material)typeof(ToyPalette).GetField(k[0]).GetValue(palette); string slot = k[0] == "Picture" ? "_Back" : "_BaseColor"; before.Add((m, slot, m.GetColor(slot))); m.SetColor(slot, c);
+            }
+            return before;
+        }
+
+        /// <summary>Plays the real game and photographs it. Args: -shots "name|w|h|level|player|frames|colours to try". Players: careful, bump (any open bucket), none.</summary>
         public static void Play()
         {
             foreach (var job in Arg("-shots").Split(';'))
@@ -72,7 +83,7 @@ namespace SandTilt.EditorTools
                 var p = job.Split('|'); int w = int.Parse(p[1]), h = int.Parse(p[2]);
                 EditorSceneManager.OpenScene("Assets/_Project/Scenes/Game.unity"); var view = UnityEngine.Object.FindObjectOfType<GameView>();
                 var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
-                view.View.targetTexture = rt; view.View.aspect = w / (float)h; view.LevelIndex = int.Parse(p[3]); view.Build();
+                view.View.targetTexture = rt; view.View.aspect = w / (float)h; view.LevelIndex = int.Parse(p[3]); UnityEngine.Localization.Settings.LocalizationSettings.InitializationOperation.WaitForCompletion(); Language.Use(Arg("-language") ?? "en"); var before = p.Length > 6 ? Try(view.Palette, p[6]) : null; view.Build(); Canvas.ForceUpdateCanvases(); if (p.Length > 7) foreach (var b in view.GetComponentsInChildren<Bucket>(true)) b.Plain = true;
                 // Besides frame numbers: "end+30" is 30 frames after the round is decided.
                 var want = new System.Collections.Generic.List<string>(p[5].Split(',')); int end = -1, key = -1, limit = 60 * 200, taps = 0; Pail holder = null; foreach (var b in view.Game.InTray()) if (b.HasKey) holder = b;
                 if (p[4] == "panel" || p[4] == "levels") { view.Hud.Panel.Show(); view.Hud.Panel.Turn(p[4] == "levels"); view.Hud.TickPanel(0f); }
@@ -96,6 +107,7 @@ namespace SandTilt.EditorTools
                     var t = new Texture2D(w, h, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply();
                     File.WriteAllBytes(Path.Combine(Arg("-out"), p[0] + "_" + f.ToString("00000") + ".png"), t.EncodeToPNG()); RenderTexture.active = null; UnityEngine.Object.DestroyImmediate(t);
                 }
+                if (before != null) foreach (var (m, slot, c) in before) m.SetColor(slot, c);
                 view.View.targetTexture = null;
             }
             Debug.Log("SHOTS DONE");

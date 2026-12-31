@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: Words_vi
+  m_EditorClassIdentifier: 
+  m_LocaleId:
+    m_Code: vi
+  m_SharedData: {fileID: 11400000, guid: e79e3e72d66c88241bd1c3ac37e2a24d, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 2637160448
+    m_Localized: "T\u1EA0M D\u1EEANG"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2679103488
+    m_Localized: "CH\u1ECCN M\xC0N"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2679103489
+    m_Localized: "Ch\u01A1i ti\u1EBFp"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2679103490
+    m_Localized: "Ch\u01A1i l\u1EA1i"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297792
+    m_Localized: "Ch\u1ECDn m\xE0n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297793
+    m_Localized: "Quay l\u1EA1i"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297794
+    m_Localized: "Ti\u1EBFng"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297795
+    m_Localized: "Nh\u1EA1c"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297796
+    m_Localized: Rung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297797
+    m_Localized: "Ng\xF4n ng\u1EEF"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297798
+    m_Localized: VI
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297799
+    m_Localized: "M\xE0n {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297800
+    m_Localized: "R\u1EA1n san h\xF4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297801
+    m_Localized: "Ra kh\u01A1i"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297802
+    m_Localized: "L\xE2u \u0111\xE0i c\xE1t"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297803
+    m_Localized: "M\xE0n ti\u1EBFp"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297804
+    m_Localized: "Ch\u01A1i l\u1EA1i"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297805
+    m_Localized: "K\u1EB8T R\u1ED2I!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297806
+    m_Localized: "\u0110ANG T\u1EA2I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2683297807
+    m_Localized: "{0} h\xECnh/gi\xE2y"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6335260254208
+    m_Localized: "Ch\u01A1i l\u1EA1i"
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

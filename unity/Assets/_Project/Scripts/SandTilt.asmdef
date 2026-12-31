@@ -1,1 +1,11 @@
-{ "name": "SandTilt", "rootNamespace": "SandTilt", "references": ["SandTilt.Rules", "UnityEngine.UI"], "autoReferenced": true }
+{
+  "name": "SandTilt",
+  "rootNamespace": "SandTilt",
+  "references": [
+    "SandTilt.Rules",
+    "UnityEngine.UI",
+    "Unity.Localization",
+    "Unity.ResourceManager"
+  ],
+  "autoReferenced": true
+}
