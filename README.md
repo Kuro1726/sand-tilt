@@ -29,6 +29,7 @@ Three levels, each with its own picture. The first forgives almost any tap, the 
 
 - **Pictures are code.** Each one is a function from a point to a paint. The same function gives the sand, the finished picture, its movement after a win and the thumbnail in the menu.
 - **Game feel.** Springs, squash and stretch, short freezes, directional camera kicks, slow motion on the last grain, haptics of different strengths, and a win in which the sand swirls back into a moving picture.
+- **Learns by playing.** A hand taps a good bucket on the first level, and one short line explains ice and locks the first time they appear.
 - **Motion runs on one clock.** Everything moves through `Tick(dt)`, so an editor tool can play a round without Play Mode and photograph any frame at any screen size.
 - **Two languages.** English and Vietnamese through Unity Localization, switched in the pause menu. All words live in one table, `Languages/words.csv`, which a menu command and every build can pull from a shared Google Sheet, without any key. Tests check that no word, language or letter of the font is missing.
 - **Real assets.** 52 meshes and 11 toy prefabs built by an editor script, custom shaders for plastic, ice, sand and the swirl, and 54 sound files.
@@ -44,5 +45,6 @@ A map of the code, in Vietnamese: [unity/README.md](unity/README.md).
 ## Credits
 
 - Game by Pham Anh Tu, built with help from AI coding tools. The puzzle idea is inspired by the mobile game Sand Loop; all code, models and sounds here were made for this project.
+- The logo was lettered with ChatGPT and its sand painted with Gemini, then joined by hand-written code.
 - The loading painting, the mascot and the icon were painted with Nano Banana from written prompts (`tools/ve-giao-dien/goc`).
 - Font: Nunito, SIL Open Font License.

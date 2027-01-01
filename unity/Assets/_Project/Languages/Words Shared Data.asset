@@ -91,10 +91,6 @@ MonoBehaviour:
     m_Key: loading
     m_Metadata:
       m_Items: []
-  - m_Id: 2683297807
-    m_Key: fps
-    m_Metadata:
-      m_Items: []
   - m_Id: 6335260254208
     m_Key: replay
     m_Metadata:
@@ -125,6 +121,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 281092237025280
     m_Key: why_blocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 339136006316032
+    m_Key: tip_ice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 339136035676160
+    m_Key: tip_lock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 339136035676161
+    m_Key: tip_path
     m_Metadata:
       m_Items: []
   m_Metadata:

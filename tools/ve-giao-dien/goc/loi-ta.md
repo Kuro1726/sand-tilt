@@ -32,3 +32,9 @@ Do NOT draw any text, letters, logo, frame or user interface.
 2. hero_laugh: the same bucket laughing with joy, eyes squeezed shut into two thick, dark, upward curved happy arcs (like ^ ^), rosy cheeks, and a wide open laughing mouth. No eye whites.
 
 No text.
+
+## logo.png
+
+Lettering painted by ChatGPT, sand repainted by Gemini on pure green, then joined: the letters, star and bucket come from the first picture, the sand from the second.
+
+> Game logo "SAND TILT" in two rows, chunky glossy toy letters, SAND in yellow, TILT in red, cream rim, dark navy outline. A red bucket full of layered yellow, coral and teal sand stands behind SAND with a small smiling starfish. TILT leans, and a stream of the same sand runs out under the D into a little pile.

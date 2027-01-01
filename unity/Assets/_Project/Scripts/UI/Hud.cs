@@ -8,8 +8,8 @@ namespace SandTilt
     /// <summary>Everything flat on screen during a round. All parts are laid out in Prefabs/UI/Hud.prefab; this class only fills and moves them.</summary>
     public class Hud : MonoBehaviour
     {
-        public Canvas Canvas; public Button Pause, Retry; public PausePanel Panel; public EndPanel End; public Text[] Numbers; public LocalText LevelName, Why; public LetterWord Stuck, Done;
-        Camera view; Sounds sounds; float frameTime = 1f / 60f; RectTransform root; Action again, next;
+        public Canvas Canvas; public Button Pause, Retry; public PausePanel Panel; public EndPanel End; public Text[] Numbers; public LocalText LevelName, Why, TipWords; public RectTransform Hand, Tip; public LetterWord Stuck, Done;
+        Camera view; Sounds sounds; float tip = -1f, hand, beat; Vector3 tipAt; RectTransform root; Action again, next;
 
         /// <summary>The round stands still while the pause window is on screen.</summary>
         public bool Open => Panel.Holding;
@@ -30,7 +30,7 @@ namespace SandTilt
         }
         /// <summary>Puts every word on screen in the chosen language.</summary>
         void Translate() { LocalText.RefreshAll(this); Stuck.Refresh(); Done.Refresh(); }
-        public void Clear() { End.Hide(); Stuck.Hide(); Done.Hide(); Retry.gameObject.SetActive(true); }
+        public void Clear() { tip = -1f; hand = beat = 0f; Tip.gameObject.SetActive(false); Hand.gameObject.SetActive(false); End.Hide(); Stuck.Hide(); Done.Hide(); Retry.gameObject.SetActive(true); }
         /// <summary>full: the belt has no place left. Otherwise there is room, but every bucket is held.</summary>
         public void ShowStuck(bool full) { Why.Refresh(full ? "why_full" : "why_blocked"); Stuck.Show(); }
         public void ShowDone() => Done.Show();
@@ -47,17 +47,37 @@ namespace SandTilt
             if (t.text != s) t.text = s; float k = Canvas.scaleFactor; var at = OnCanvas(under) * k; t.rectTransform.anchoredPosition = new Vector2(Mathf.Round(at.x), Mathf.Round(at.y)) / k; // whole pixels keep the digits crisp while they ride the belt
         }
 
+        /// <summary>One line just under a bucket, where it covers none of the open ones; gone after a moment.</summary>
+        public void Tell(string key, Vector3 bucket)
+        {
+            TipWords.Refresh(key); tip = 0f; tipAt = bucket; Tip.sizeDelta = new Vector2(TipWords.GetComponent<Text>().preferredWidth + 56f, Tip.sizeDelta.y); Tip.gameObject.SetActive(true); Tip.localScale = Vector3.zero;
+        }
+        /// <summary>Keeps the hand on a bucket, or takes it away.</summary>
+        public void Point(bool on, Vector3 at, float dt)
+        {
+            hand = Mathf.MoveTowards(hand, on ? 1f : 0f, dt * 7f); bool seen = hand > 0f; if (Hand.gameObject.activeSelf != seen) Hand.gameObject.SetActive(seen); if (!seen) { beat = 0f; return; }
+            // Comes closer, presses, lets go.
+            beat += dt; float press = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(beat * 4.6f)), 2f); if (on) Hand.anchoredPosition = OnCanvas(at) + new Vector2(16f, -20f) * (1f - press); Hand.localScale = Vector3.one * (hand * (1.08f - .14f * press)); Hand.localRotation = Quaternion.Euler(0f, 0f, 22f);
+        }
+        void TickTip(float dt)
+        {
+            if (tip < 0f) return; tip += dt; if (tip > TipTime) { tip = -1f; Tip.gameObject.SetActive(false); return; }
+            float side = Mathf.Max(0f, root.rect.width / 2f - Tip.sizeDelta.x / 2f - 10f); var at = OnCanvas(tipAt); Tip.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -side, side), at.y - 88f);
+            Tip.localScale = Vector3.one * (tip < .2f ? Ease.Pop(tip / .2f) : Mathf.Clamp01((TipTime - tip) / .12f));
+        }
+        public const float TipTime = 2.4f;
+
         /// <summary>Runs every frame, also while paused.</summary>
         public void TickPanel(float dt)
         {
             if (Input.GetKeyDown(KeyCode.Escape)) { if (Panel.Open) Panel.StepBack(); else Panel.Show(); }
-            if (!Open) frameTime += (dt - frameTime) * .03f; else { string s = "v" + Application.version + "  ·  " + Language.Say("fps", Mathf.RoundToInt(1f / frameTime)); if (Panel.Footer.text != s) Panel.Footer.text = s; }
+            if (Open && Panel.Footer.text == "") Panel.Footer.text = "v" + Application.version;
             Panel.Tick(Mathf.Min(dt, 1f / 30f));
         }
 
         public void Tick(float dt, Vector3 middleOfPicture)
         {
-            Stuck.Tick(dt); Done.Tick(dt); End.Tick(dt); ((RectTransform)Stuck.transform).anchoredPosition = OnCanvas(middleOfPicture); Stuck.transform.localScale = End.Peeking ? Vector3.zero : Vector3.one;
+            TickTip(dt); Stuck.Tick(dt); Done.Tick(dt); End.Tick(dt); ((RectTransform)Stuck.transform).anchoredPosition = OnCanvas(middleOfPicture); Stuck.transform.localScale = End.Peeking ? Vector3.zero : Vector3.one;
             // Above the picture, but never off the top of a low screen.
             ((RectTransform)Done.transform).anchoredPosition = new Vector2(0f, Mathf.Min(((RectTransform)LevelName.transform).anchoredPosition.y + 104f, root.rect.height / 2f - 150f));
         }

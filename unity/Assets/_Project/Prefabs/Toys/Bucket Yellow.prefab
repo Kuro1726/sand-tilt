@@ -8,10 +8,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 638249622270115006, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
-      propertyPath: m_Materials.Array.data[0]
-      value: 
-      objectReference: {fileID: 2100000, guid: 884e89b369a4248479c06a40ad979548, type: 2}
     - target: {fileID: 894189308914368825, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
@@ -68,6 +64,10 @@ PrefabInstance:
       propertyPath: Color
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 7768321586377370900, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 884e89b369a4248479c06a40ad979548, type: 2}
     - target: {fileID: 8174242373515822868, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 

@@ -50,18 +50,18 @@ icon('back',g=>{g.lineWidth=15;line(g,[14,-32],[-20,0],[14,32])});
 icon('tray',g=>{for(const x of [-25,25])for(const y of [-25,25]){g.beginPath();g.roundRect(x-19,y-19,38,38,10);g.fill()}});
 for(const [n,f] of [['sound',speaker],['music',note],['buzz',buzz]]){icon(n,f);icon(n+'_off',g=>{f(g);slash(g)})}
 
-// The name: thick toy letters filled with the four sands of the game.
-function name(W,H,lines){const g=make(W,H),shape=(c,o,style,grow)=>{for(const L of lines){let x=L.x;c.font=L.s+'px N';c.textBaseline='alphabetic';c.lineJoin='round';[...L.t].forEach((ch,i)=>{const w=c.measureText(ch).width;c.save();c.translate(x+w/2,L.y+(L.up?.[i]||0)+o);c.rotate(L.r?.[i]||0);c.textAlign='center';if(grow){c.lineWidth=grow;c.strokeStyle=style;c.strokeText(ch,0,0)}c.fillStyle=style;c.fillText(ch,0,0);c.restore();x+=w+(L.kern?.[i]??L.gap)})}};
- shape(g,34,'rgba(24,8,52,.35)',74);for(let o=30;o>=0;o-=2)shape(g,o,INK,62);for(let o=20;o>=0;o-=2)shape(g,o,'#cda768',36);shape(g,0,'#fff4d8',36);
- const f=make(W,H);shape(f,0,'#fff',0);f.globalCompositeOperation='source-in';const s=make(W,H);for(const L of lines){const t=make(W,L.s*.74|0);sand(t,W,t.canvas.height,8,[C.purple,C.red,C.yellow,C.teal]);s.drawImage(t.canvas,0,L.y-L.s*.72)}
- f.drawImage(s.canvas,0,0);
- // a lit upper edge and a shaded lower edge, cut from the letters themselves
- for(const [dy,col] of [[7,'rgba(255,255,255,.6)'],[-7,'rgba(40,0,70,.32)']]){const e=make(W,H);shape(e,0,col,0);e.globalCompositeOperation='destination-out';shape(e,dy,'#000',0);f.globalCompositeOperation='source-over';f.drawImage(e.canvas,0,0)}
- g.drawImage(f.canvas,0,0);return g}
+// The hand that shows a new player where to tap: a white glove. The pointing finger sits next to the thumb, the other three are curled.
+{const g=make(256,304),palm=[62,118,150,112,40],finger=[62,14,52,160,26],curled=[[110,92,42,76,21],[144,98,40,70,20],[176,108,38,62,19]],cuff=[80,222,116,40,14];g.lineJoin='round';
+ const soft=()=>{const q=g.createLinearGradient(0,20,0,236);q.addColorStop(0,'#fff');q.addColorStop(.6,'#fff');q.addColorStop(1,'#d9cfea');return q};
+ const thumb=()=>{g.save();g.translate(64,186);g.rotate(-.75);rr(g,-24,-58,46,96,23)};
+ g.strokeStyle=INK;g.lineWidth=20;for(const p of [palm,finger,...curled,cuff]){rr(g,...p);g.stroke()}thumb();g.stroke();g.restore();
+ g.fillStyle=soft();rr(g,...palm);g.fill();for(const p of curled){rr(g,...p);g.fillStyle='#f4effb';g.fill();g.lineWidth=7;g.stroke()}
+ rr(g,...finger);g.fillStyle='#fff';g.fill();g.fillStyle=soft();rr(g,66,140,142,90,34);g.fill();thumb();g.fillStyle='#fff';g.fill();g.restore();
+ rr(g,...cuff);g.fillStyle=C.teal;g.fill();rr(g,88,227,100,10,5);g.fillStyle='rgba(255,255,255,.4)';g.fill();save('hand',g)}
 const img=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error(u));i.src=u});
 async function run(){await document.fonts.load('80px N');
- save('logo',name(1240,800,[{t:'SAND',s:370,x:62,y:350,gap:2,r:[-.05,.02,-.02,.05],up:[10,0,0,10]},{t:'TILT',s:370,x:206,y:690,gap:8,kern:[8,8,-34,0],r:[-.04,.0,.03,.16],up:[0,0,0,-6]}]));
- const B={};for(const k of ['teal','yellow','red','purple'])for(const s of ['awake','asleep'])B[k+s]=await img('/Art/UI/bucket_'+k+'_'+s+'.png');
+ // The name (goc/loi-ta.md tells how it was made). Sides in steps of 4, as the phone packs pictures in blocks of 4.
+ {const n=await img('/goc/logo.png'),c=make(Math.ceil(n.width/4)*4,Math.ceil(n.height/4)*4);c.drawImage(n,0,0);save('logo',c)}
  // Paintings (goc/loi-ta.md holds the words they were painted from).
  let g=make(768,1365),p=await img('/goc/beach.jpg');g=make(p.width,p.height);g.drawImage(p,0,0);save('loading_beach',g);
  // The bucket was painted on pure green. Green that is stronger than red and blue is background; what is left of it on the edge is taken out.

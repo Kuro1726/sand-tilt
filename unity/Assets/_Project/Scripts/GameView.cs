@@ -32,12 +32,14 @@ namespace SandTilt
         public int LevelIndex;
         /// <summary>The pictures won so far, one bit for every level.</summary>
         [System.NonSerialized] public int Album;
+        /// <summary>What the player has been told about: 1 ice, 2 locks.</summary>
+        [System.NonSerialized] public int Told;
         /// <summary>Photo tests have no real screen: they pretend to have a camera hole this tall (share of the height).</summary>
         [System.NonSerialized] public float TestInset;
 
         readonly Timeline time = new Timeline(); readonly Dictionary<Pail, Piece> pieces = new Dictionary<Pail, Piece>(); readonly List<Piece> leaving = new List<Piece>();
         Transform round; Table table; Transform[] pads, seats; SandGrains grains; MaterialPropertyBlock warn;
-        Spring sag, kickX, kickY, frame, lampPop, zoom; int[] drop; float luck, heart, winning, clock, steps, hold, slow = 1f, slowTo = 1f, blockClock, middle, idle; int blocking, allSand; bool ready, touched, waiting; Vector3 slowAt; Vector2 jolt; readonly List<Piece> sent = new List<Piece>(); float roll;
+        Spring sag, kickX, kickY, frame, lampPop, zoom; int[] drop; float luck, heart, winning, clock, steps, hold, slow = 1f, slowTo = 1f, blockClock, middle, idle; int blocking, allSand; bool ready, touched, waiting; Vector3 slowAt; Vector2 jolt; readonly List<Piece> sent = new List<Piece>(); float roll; Pail guide;
 
         internal static Vector3 CellAt(int c, int r) => new Vector3((c - 2) * StepX, 0f, (2 - r) * StepZ);
         static Vector3 Up(float screen, float depth) => ToCamera * new Vector3(0f, screen, depth);
@@ -45,7 +47,7 @@ namespace SandTilt
         // Under the picture a bucket moves with the sand columns; past its edges it speeds up into the tunnel.
         float SlotX(int i) { float c = Mathf.Repeat((float)Game.SlotCell(i) + 10f + roll, (float)Game.Loop) - 10f, o = c < 0 ? c : c > Game.W ? c - Game.W : 0; return Mathf.Clamp((c + Mathf.Sign(o) * o * o * .083f) * SandBoard.Cell - SandBoard.Wide / 2f, -4.35f, 4.35f); }
 
-        void Awake() { Application.targetFrameRate = 60; LevelIndex = Mathf.Clamp(PlayerPrefs.GetInt("level", 0), 0, Level.All.Length - 1); Album = PlayerPrefs.GetInt("album", 0); Build(); }
+        void Awake() { Application.targetFrameRate = 60; LevelIndex = Mathf.Clamp(PlayerPrefs.GetInt("level", 0), 0, Level.All.Length - 1); Album = PlayerPrefs.GetInt("album", 0); Told = PlayerPrefs.GetInt("told", 0); Build(); }
 
         void Update()
         {
@@ -89,7 +91,7 @@ namespace SandTilt
             if (round != null) Kill(round.gameObject); round = Props.Node("Round", transform); time.Clear(); pieces.Clear(); leaving.Clear(); grains.Clear(); Hud.Clear(); Hud.Mark(LevelIndex);
             Game = new Game(Level.All[LevelIndex]); Board.Begin(Game);
             sag = new Spring(330, 9); kickX = new Spring(400, 15); kickY = new Spring(400, 15); frame = new Spring(260, 13); lampPop = new Spring(420, 15); zoom = new Spring(180, 12);
-            steps = hold = blockClock = idle = 0f; slow = slowTo = 1f; blocking = 0; jolt = Vector2.zero; sent.Clear(); roll = 0f; middle = PlayMiddle; winning = 0f; ready = false; allSand = Game.Left;
+            steps = hold = blockClock = idle = 0f; slow = slowTo = 1f; blocking = 0; jolt = Vector2.zero; sent.Clear(); roll = 0f; guide = null; middle = PlayMiddle; winning = 0f; ready = false; allSand = Game.Left;
 
             foreach (var wall in Game.Level.Walls) Props.Place(Palette.Wall, round, CellAt(wall.Column, wall.Row) + Vector3.up * .06f);
             foreach (var b in Game.InTray())
@@ -118,7 +120,26 @@ namespace SandTilt
                 for (int x = 0; x < Game.W; x++) { float u = Mathf.Clamp01((s - .1f - .22f * x / Game.W - .02f * Mathf.Sin(x * .7f)) / .28f); drop[x] = Mathf.RoundToInt(Game.H * (1f - u * u)); }
                 foreach (var v in all) { float u = Mathf.Clamp01((s - .4f - v.Pail.Column * .05f - v.Pail.Row * .025f) / .24f); v.Look.Scale = TrayScale * (u <= 0 ? 0f : 1f + 2.7f * Mathf.Pow(u - 1, 3) + 1.7f * Mathf.Pow(u - 1, 2)); }
             });
-            drop = null; ready = true;
+            drop = null; ready = true; yield return time.Wait(.5f);
+            foreach (var why in new[] { Holding.Ice, Holding.Lock }) if (Introduce(why)) yield return time.Wait(Hud.TipTime + .2f);
+        }
+
+        // The first time a level has ice or a lock, one line says what opens it.
+        bool Introduce(Holding why)
+        {
+            int bit = why == Holding.Ice ? 1 : 2; if ((Told & bit) != 0 || Game.State != GameState.Play) return false;
+            Pail first = null; foreach (var b in Game.InTray()) if ((why == Holding.Ice ? b.Ice > 0 : b.Locked) && (first == null || b.Row < first.Row)) first = b;
+            if (first == null) return false; Told |= bit; if (Application.isPlaying) { PlayerPrefs.SetInt("told", Told); PlayerPrefs.Save(); }
+            Hop(pieces[first], 5f, 2f); Explain(first, why); return true;
+        }
+        void Explain(Pail b, Holding why) => Hud.Tell(why == Holding.Ice ? "tip_ice" : why == Holding.Lock ? "tip_lock" : "tip_path", CellAt(b.Column, b.Row) + Vector3.up * .5f);
+
+        // Level 1, until it is won: a hand taps a good bucket whenever the player waits, for the first three buckets.
+        void Guide(float dt)
+        {
+            bool on = LevelIndex == 0 && (Album & 1) == 0 && ready && Game.State == GameState.Play && sent.Count < 3 && idle > (sent.Count == 0 ? .8f : 1.8f);
+            if (!on) guide = null; else if (guide == null || !Game.Choices().Contains(guide)) guide = CarefulPlayer.Choose(Game);
+            Hud.Point(guide != null, guide != null ? CellAt(guide.Column, guide.Row) + Vector3.up * .35f : Vector3.zero, dt);
         }
 
         // A bucket never changes cells: once it has a free way to the top row, it flips open where it stands.
@@ -166,7 +187,7 @@ namespace SandTilt
         // Tapping a held bucket: it shakes, and whatever would free it hops.
         void Refuse(Piece v, Holding why)
         {
-            time.Run(Shake(v, .08f, 4f, .3f)); var b = v.Pail; Sounds.Cue(why == Holding.Ice ? "refuse_ice" : why == Holding.Lock ? "refuse_lock" : "refuse_path");
+            time.Run(Shake(v, .08f, 4f, .3f)); var b = v.Pail; Explain(b, why); Sounds.Cue(why == Holding.Ice ? "refuse_ice" : why == Holding.Lock ? "refuse_lock" : "refuse_path");
             if (why == Holding.Ice) { foreach (var o in Game.Belt) if (o != null) Hop(pieces[o], 0f, 2.4f); }
             else if (why == Holding.Lock) { foreach (var o in pieces.Values) if (o.Key != null) Hop(o, 6f, 4f); }
             else
@@ -302,7 +323,7 @@ namespace SandTilt
                 Rouse(false);
                 Sounds.Haptics.Flying = false; foreach (var b in Game.Belt) if (b != null && b.Flying > 0) Sounds.Haptics.Flying = true;
                 if (Game.Used == Game.Slots) { heart -= dt; if (heart <= 0f) { heart = .72f; Sounds.Cue("heart"); lampPop.V += 2.4f; } }
-                if (!touched && idle > 2.6f) { idle = 1f; var c = Game.Choices(); if (c.Count > 0) Hop(pieces[c[0]], 6f, 2.4f); } // nobody has tapped yet: a bucket hops to say "me!"
+                if (!touched && idle > 2.6f) { idle = 1f; var c = Game.Choices(); if (c.Count > 0) Hop(pieces[guide ?? c[0]], 6f, 2.4f); } // nobody has tapped yet: a bucket hops to say "me!"
             }
             if (Game.State == GameState.Lose) blockClock += dt;
 
@@ -319,7 +340,7 @@ namespace SandTilt
                 if (v.Ice != null) v.Ice.transform.localScale = Vector3.one * Mathf.Min(1f, v.Look.Scale / TrayScale); if (v.Hold != null && v.LockShown && v.Pail.Locked) v.Hold.localScale = Vector3.one * Mathf.Min(1f, v.Look.Scale / TrayScale);
             }
             BeltAndLamps(dt); if (Board.WinClock >= 0f) { Board.Life.HeroPop = heroPop.X; Board.Life.FriendPop = friendPop.X; Board.TickWin(dt); } else Board.ShowSand(Game, drop, Hud.End.Peeking ? 0 : blocking, blockClock);
-            grains.Tick(dt); Frame(); Numbers(); Hud.Tick(real, Board.Root.position);
+            grains.Tick(dt); Frame(); Numbers(); Guide(real); Hud.Tick(real, Board.Root.position);
         }
 
         void InTray(Piece v)

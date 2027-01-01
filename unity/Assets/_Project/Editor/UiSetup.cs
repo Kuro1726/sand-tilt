@@ -133,6 +133,10 @@ namespace SandTilt.EditorTools
             var why = Picture("Why", (RectTransform)h.Stuck.transform, "bar", new Vector2(0, -98), new Vector2(424, 66), true); h.Why = Say("Words", why.rectTransform, "why_full", 30, Color.white, new Vector2(0, 1), new Vector2(400, 50)); h.Stuck.Line = why.rectTransform;
             h.Done = Falling("Done", root, "done", 82, new Color32(0xff, 0xd2, 0x4d, 255), Edge);
 
+            // Help for a new player: a hand that taps, and one line about a bucket that cannot go yet.
+            h.Hand = Picture("Hand", root, "hand", Vector2.zero, new Vector2(104, 123)).rectTransform; h.Hand.pivot = new Vector2(.34f, .95f); h.Hand.gameObject.SetActive(false);
+            h.Tip = Picture("Tip", root, "bar", Vector2.zero, new Vector2(424, 62), true).rectTransform; h.TipWords = Say("Words", h.Tip, "tip_ice", 28, Color.white, new Vector2(0, 1), new Vector2(400, 50)); h.Tip.gameObject.SetActive(false);
+
             var safe = Rect("Safe area", root); Stretch(safe); safe.gameObject.AddComponent<SafeArea>();
             // Start again on the left, pause on the right.
             Button Corner(string name, string icon, float side)
@@ -172,7 +176,7 @@ namespace SandTilt.EditorTools
             var laugh = Picture("Laughing", l.Hero, "hero_laugh", Vector2.zero, Vector2.zero); Stretch(laugh.rectTransform); laugh.preserveAspect = true; l.Laugh = laugh.gameObject; l.Laugh.SetActive(false);
             Color[] sand = { new Color32(0x1f, 0xb3, 0xba, 255), new Color32(0xff, 0xc8, 0x3d, 255), new Color32(0xee, 0x4a, 0x33, 255) }; l.Grains = new RectTransform[34]; var pour = Rect("Pouring sand", middle); pour.anchoredPosition = new Vector2(0, 300);
             for (int i = 0; i < l.Grains.Length; i++) { var g = Picture("Grain", pour, null, Vector2.zero, Vector2.one * (8 + i % 4 * 2)); g.color = sand[i % 3]; l.Grains[i] = g.rectTransform; }
-            l.Logo = Rect("Logo", top); Picture("Name", l.Logo, "logo", Vector2.zero, new Vector2(558, 360)); var hat = Picture("Hat", l.Logo, "bucket_teal_asleep", new Vector2(214, 138), new Vector2(190, 190)).rectTransform; hat.localRotation = Quaternion.Euler(0, 0, -24f);
+            l.Logo = Rect("Logo", top); Picture("Name", l.Logo, "logo", Vector2.zero, new Vector2(488, 414));
             top.SetAsLastSibling(); // the sand comes out from behind the name
             l.Foot = Rect("Foot", bottom).gameObject.AddComponent<CanvasGroup>(); var foot = (RectTransform)l.Foot.transform; l.Words = Words("Words", foot, "LOADING...", 36, Color.white, new Vector2(0, 54), new Vector2(400, 50), true, 3f);
             Picture("Bar", foot, "bar", Vector2.zero, new Vector2(460, 48), true); var hole = Picture("Bar hole", foot, "bar_mask", Vector2.zero, new Vector2(444, 32), true); hole.gameObject.AddComponent<Mask>().showMaskGraphic = false;

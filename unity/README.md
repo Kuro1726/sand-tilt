@@ -20,7 +20,7 @@ Game xếp xô hứng cát, 3D, cho Android. Unity 2022.3.62f3, URP 14. Có ba m
 | `Art/Models/` | 52 file mô hình các prefab trên dùng |
 | `Editor/ModelBaker.cs`, `Scripts/ToyMesh.cs` | Xưởng nặn mô hình: đổi số đo rồi chạy **Sand Tilt > Rebuild models**, file cũ được ghi đè nên cảnh không mất liên kết. Chỉnh tay trong prefab sẽ bị ghi đè |
 | `Scripts/Bucket.cs`, `IceBlock.cs`, `Padlock.cs`, `Table.cs` | Cách các prefab đó cử động. Chỉ miệng xô, hạt cát và cát xoáy lúc thắng là hình tính lúc chơi |
-| `Scripts/UI/Hud.cs` | Nút, số màn, số phần trăm |
+| `Scripts/UI/Hud.cs` | Nút, số màn, số phần trăm, bàn tay chỉ và dòng nhắc cho người mới |
 | `Scripts/UI/EndPanel.cs`, `LetterWord.cs` | Bảng sau khi thắng hoặc thua, có nút cất bảng đi để xem lại bàn; chữ lớn rơi từng cái |
 | `Scripts/UI/RoundOutline.cs` | Viền chữ tròn đều, thay cho `Outline` có sẵn làm chữ nhỏ bị lem |
 | `Languages/words.csv` | Mọi chữ trong game, mỗi cột một ngôn ngữ. Sửa ở đây rồi chạy **Sand Tilt > Update words from the file**; đừng sửa tay các bảng bên cạnh |
@@ -35,4 +35,4 @@ Game xếp xô hứng cát, 3D, cho Android. Unity 2022.3.62f3, URP 14. Có ba m
 | `Tests/` | So luật với bản web từng hạt (`web-trace.txt`, ghi lại bằng `node ../tools/web-trace.mjs`), hai luật chính, và máy chơi cẩn thận thắng được mọi màn |
 | `Editor/Shots.cs` | Máy tự chơi và chụp ảnh ở mọi cỡ màn |
 
-Mô hình 3D, nút và tiếng tự làm bằng công cụ trong repo, lưu thành file. Bốn tranh (cảnh biển, xô tím mở mắt, xô tím cười, icon) vẽ bằng AI Nano Banana theo lời tả và xô 3D của game; ba xô bạn trên màn loading là xô của icon đổi màu bằng code; bản gốc cùng lời tả ở `../tools/ve-giao-dien/goc`. Phông chữ Nunito dùng theo giấy phép OFL.
+Mô hình 3D, nút và tiếng tự làm bằng công cụ trong repo, lưu thành file. Bốn tranh (cảnh biển, xô tím mở mắt, xô tím cười, icon) vẽ bằng AI Nano Banana theo lời tả và xô 3D của game; ba xô bạn trên màn loading là xô của icon đổi màu bằng code; logo do ChatGPT vẽ chữ và Gemini vẽ cát rồi ghép lại; bản gốc cùng lời tả ở `../tools/ve-giao-dien/goc`. Phông chữ Nunito dùng theo giấy phép OFL.

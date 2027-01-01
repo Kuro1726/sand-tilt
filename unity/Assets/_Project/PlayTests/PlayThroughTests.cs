@@ -58,6 +58,32 @@ namespace SandTilt.Tests
             finally { PlayerPrefs.SetInt("level", level); PlayerPrefs.SetInt("album", album); PlayerPrefs.Save(); }
         }
 
+        /// <summary>A new player sees a hand on level 1, and one line about ice, locks and buckets that are shut in.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator ANewPlayerIsShownWhatToDo()
+        {
+            string[] keys = { "level", "album", "told" }; var old = System.Array.ConvertAll(keys, k => PlayerPrefs.GetInt(k, 0)); foreach (var k in keys) PlayerPrefs.SetInt(k, 0);
+            try
+            {
+                SceneManager.LoadScene("Game"); yield return null; yield return null; var view = Object.FindObjectOfType<GameView>(); var hud = view.Hud; void Wait(float s) { for (int f = 0; f < s * 60; f++) view.Tick(1f / 60f); }
+                Wait(2.5f); Assert.IsTrue(hud.Hand.gameObject.activeSelf, "no hand"); view.Press(CarefulPlayer.Choose(view.Game)); Wait(.5f); Assert.IsFalse(hud.Hand.gameObject.activeSelf, "the hand must leave after a tap");
+                bool ice = false, locked = false;
+                for (int level = 1; level < Level.All.Length; level++)
+                {
+                    view.LevelIndex = level; int told = view.Told; view.Begin(true); var seen = new System.Collections.Generic.HashSet<string>(); for (int f = 0; f < 480; f++) { view.Tick(1f / 60f); if (hud.Tip.gameObject.activeSelf) seen.Add(hud.TipWords.Key); }
+                    Assert.IsFalse(hud.Hand.gameObject.activeSelf, "the hand is for level 1"); bool hasIce = false, hasLock = false; foreach (var b in view.Game.InTray()) { hasIce |= b.Ice > 0; hasLock |= b.Locked; }
+                    Assert.AreEqual(hasIce && (told & 1) == 0, seen.Contains("tip_ice"), "ice on level " + (level + 1)); Assert.AreEqual(hasLock && (told & 2) == 0, seen.Contains("tip_lock"), "lock on level " + (level + 1)); ice |= hasIce; locked |= hasLock;
+                    foreach (var b in view.Game.InTray())
+                    {
+                        var why = view.Game.Held(b); if (why == Holding.Nothing) continue; view.Press(b); Assert.IsTrue(hud.Tip.gameObject.activeSelf); Assert.AreEqual(why == Holding.Ice ? "tip_ice" : why == Holding.Lock ? "tip_lock" : "tip_path", hud.TipWords.Key);
+                    }
+                    Wait(3f); Assert.IsFalse(hud.Tip.gameObject.activeSelf, "the line must leave");
+                }
+                Assert.IsTrue(ice && locked); Assert.AreEqual(3, PlayerPrefs.GetInt("told"));
+            }
+            finally { for (int i = 0; i < keys.Length; i++) PlayerPrefs.SetInt(keys[i], old[i]); PlayerPrefs.Save(); }
+        }
+
         // Plays to the end without waiting for the clock, then lets the closing show run out.
         static void Run(GameView view, System.Func<Pail> choose)
         {

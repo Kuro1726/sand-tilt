@@ -20,7 +20,7 @@ namespace SandTilt.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.companyName = "Kuro1726"; PlayerSettings.productName = "Sand Tilt";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.bundleVersion = "0.13"; PlayerSettings.Android.bundleVersionCode = 13;
+            PlayerSettings.bundleVersion = "0.14"; PlayerSettings.Android.bundleVersionCode = 14;
             Pipeline(); AssetDatabase.ImportAsset(Root + "Art", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate); Look();
             var palette = Palette(); ModelBaker.Bake(palette);
             Scene(palette, SamplePath); Scene(palette, GamePath);

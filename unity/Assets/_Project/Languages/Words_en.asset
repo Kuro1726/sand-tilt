@@ -94,8 +94,8 @@ MonoBehaviour:
     m_Localized: LOADING
     m_Metadata:
       m_Items: []
-  - m_Id: 2683297807
-    m_Localized: '{0} fps'
+  - m_Id: 339136006316032
+    m_Localized: Fill buckets to break the ice
     m_Metadata:
       m_Items: []
   - m_Id: 6335260254208
@@ -128,6 +128,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 281092237025280
     m_Localized: No bucket can get out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 339136035676160
+    m_Localized: Fill the bucket with the key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 339136035676161
+    m_Localized: It has no way out yet
     m_Metadata:
       m_Items: []
   references:

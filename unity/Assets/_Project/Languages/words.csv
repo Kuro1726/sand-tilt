@@ -19,7 +19,6 @@ again,Try again,Chơi lại,After a loss
 replay,Play again,Chơi lại,After winning the last level
 stuck,STUCK!,KẸT RỒI!,Falls in letter by letter after a loss (at most 12 letters)
 loading,LOADING,ĐANG TẢI,Loading screen
-fps,{0} fps,{0} hình/giây,Small line under the pause window
 done,WELL DONE!,TUYỆT VỜI!,Falls in letter by letter after a win (at most 12 letters)
 cleared,Sand cleared,Cát đã gom,Card after a loss
 album,Album complete!,Đủ bộ tranh!,Card after the last picture is won
@@ -27,3 +26,6 @@ board,View board,Xem bàn,Tab on the card after a loss: puts the card away
 result,Results,Kết quả,The same tab while the board is in view: brings the card back
 why_full,No room left on the belt,Băng chuyền hết chỗ,Card after a loss: all five places are taken
 why_blocked,No bucket can get out,Không xô nào ra được,"Card after a loss: there is room, but every bucket is held"
+tip_ice,Fill buckets to break the ice,Đổ đầy xô khác để phá băng,Line under a frozen bucket
+tip_lock,Fill the bucket with the key,Đổ đầy xô có chìa khoá,Line under a locked bucket
+tip_path,It has no way out yet,Xô này chưa có đường ra,Line under a bucket that is shut in
