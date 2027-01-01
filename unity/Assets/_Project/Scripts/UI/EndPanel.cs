@@ -6,23 +6,28 @@ namespace SandTilt
 {
     /// <summary>
     /// The card after a round. It slides in where it hides nothing that matters: the picture stays in view after a win, the belt after a loss.
+    /// After a loss a tab on top of it puts the card away, so the player can study the whole board and see what went wrong.
     /// Won: the new picture joins the album. Lost: the bucket the player needed looks sad, above the share of sand that is gone.
     /// </summary>
     public class EndPanel : MonoBehaviour
     {
         [Header("Parts")] public RectTransform Card; public GameObject WinPage, LosePage;
         [Header("Won")] public LocalText Title; public RectTransform[] Frames; public GameObject[] Pictures, Unknown; public RectTransform Rays;
-        [Header("Lost")] public RectTransform Face; public Sprite[] SadFaces; public Image Bar; public Text Share;
+        [Header("Lost")] public RectTransform Face; public Sprite[] SadFaces; public Image Bar; public Text Share; public Button Tab; public LocalText TabWords; public Image TabIcon; public Sprite EyeIcon, CardIcon;
         [Header("Buttons")] public RectTransform BigPlace; public RectTransform SmallPlace; public Button Big, Small; public LocalText BigWords; public Image BigIcon, SmallIcon; public Sprite NextIcon, RepeatIcon, LevelsIcon;
 
-        const float Arrive = .42f, Stamp = .62f;
-        float clock, share; int current; bool won, stamped; Sounds sounds; Action big, small;
+        const float Arrive = .42f, Stamp = .62f, TabShows = 4f;
+        /// <summary>The card is put away and the whole board is in view.</summary>
+        public bool Peeking { get; private set; }
+        float clock, share, aside; int current; bool won, stamped; Sounds sounds; Action big, small;
 
         public void Bind(Sounds with)
         {
-            sounds = with; Big.onClick.AddListener(() => { sounds.Cue("tap"); big(); }); Small.onClick.AddListener(() => { sounds.Cue("tap"); small(); }); Hide();
+            sounds = with; Big.onClick.AddListener(() => { sounds.Cue("tap"); big(); }); Small.onClick.AddListener(() => { sounds.Cue("tap"); small(); }); Tab.onClick.AddListener(() => { sounds.Cue("tap"); Peek(!Peeking); }); Hide();
         }
-        public void Hide() => gameObject.SetActive(false);
+        public void Hide() { Peeking = false; gameObject.SetActive(false); }
+
+        void Peek(bool on) { Peeking = on; TabWords.Refresh(on ? "result" : "board"); TabIcon.sprite = on ? CardIcon : EyeIcon; TabIcon.transform.localRotation = Quaternion.Euler(0, 0, on ? -90f : 0f); }
 
         /// <summary>album: one bit for every level that has been won, this one included.</summary>
         public void Win(int level, int album, bool last, Action onward, Action replay, Action levels)
@@ -41,7 +46,7 @@ namespace SandTilt
 
         void Open(bool win, string words, Sprite icon, Sprite other, Action onBig, Action onSmall)
         {
-            won = win; stamped = false; big = onBig; small = onSmall; clock = 0f; WinPage.SetActive(win); LosePage.SetActive(!win); BigWords.Refresh(words); BigIcon.sprite = icon; SmallIcon.sprite = other; gameObject.SetActive(true); Tick(0f);
+            won = win; stamped = false; aside = 0f; Peek(false); Tab.gameObject.SetActive(!win); big = onBig; small = onSmall; clock = 0f; WinPage.SetActive(win); LosePage.SetActive(!win); BigWords.Refresh(words); BigIcon.sprite = icon; SmallIcon.sprite = other; gameObject.SetActive(true); Tick(0f);
         }
 
         public void Tick(float dt)
@@ -50,8 +55,10 @@ namespace SandTilt
             // Below the picture on a phone, beside it on a wide screen.
             var room = ((RectTransform)transform).rect; bool wide = room.width > room.height; float away = 1f - Ease.Pop(Mathf.Clamp01(clock / Arrive));
             Card.anchorMin = Card.anchorMax = wide ? new Vector2(1f, .5f) : new Vector2(.5f, 0f);
-            Card.anchoredPosition = wide ? new Vector2(-Card.rect.width / 2f - 20f + away * 700f, -40f) : new Vector2(0f, Card.rect.height / 2f + 8f - away * 640f);
-            float one = Ease.Pop(Mathf.Clamp01((clock - .3f) / .26f)), two = Ease.Pop(Mathf.Clamp01((clock - .4f) / .26f)); BigPlace.localScale = Vector3.one * one * (1f + .02f * Mathf.Sin(clock * 4f)); SmallPlace.localScale = Vector3.one * two;
+            aside = Mathf.MoveTowards(aside, Peeking ? 1f : 0f, dt / .26f); float low = TabShows - Card.rect.height / 2f - (wide ? room.height / 2f : 0f), s01 = Mathf.SmoothStep(0f, 1f, aside);
+            Card.anchoredPosition = wide ? new Vector2(-Card.rect.width / 2f - 20f + away * 700f, Mathf.Lerp(-40f, low, s01)) : new Vector2(0f, Mathf.Lerp(Card.rect.height / 2f + 8f - away * 640f, low, s01));
+            float one = Ease.Pop(Mathf.Clamp01((clock - .3f) / .26f)), two = Ease.Pop(Mathf.Clamp01((clock - .4f) / .26f)); float beat = clock % 2.4f; BigPlace.localScale = Vector3.one * one * (clock > 1.2f && beat < .36f ? 1f + .04f * Mathf.Sin(beat / .36f * Mathf.PI) : 1f); // a nudge now and then: letters that never stop growing look soft
+            SmallPlace.localScale = Vector3.one * two;
 
             if (won)
             {
@@ -64,7 +71,7 @@ namespace SandTilt
             else
             {
                 float u = Ease.Out(Mathf.Clamp01((clock - .35f) / .7f)); Bar.fillAmount = share * u; string s = Mathf.FloorToInt(share * u * 100f) + "%"; if (Share.text != s) Share.text = s;
-                float sigh = Mathf.Sin(clock * 2.2f), up = Ease.Pop(Mathf.Clamp01((clock - .22f) / .3f)); Face.localScale = new Vector3(1f + sigh * .015f, 1f - sigh * .025f, 1f) * up;
+                float sigh = Mathf.Sin(clock * 2.2f), up = Ease.Pop(Mathf.Clamp01((clock - .22f) / .3f)); Face.localScale = new Vector3(1f + sigh * .015f, 1f - sigh * .025f, 1f) * up * (1f - s01);
             }
         }
     }

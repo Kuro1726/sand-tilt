@@ -7,13 +7,15 @@ namespace SandTilt
     public class Haptics
     {
         public bool On = true;
+        /// <summary>A bucket is in the air: only its tap and its landing may be felt, so weak pulses are left out.</summary>
+        public bool Flying;
         float lastBig = -9f, lastSoft = -9f;
 
         /// <summary>Weak single pulses give way to strong ones, so a stream of sand never blurs a hit.</summary>
         public void Play(params int[] p)
         {
             if (!On || p.Length < 3) return; float now = Time.unscaledTime;
-            if (p.Length == 3 && p[1] < 80) { if (now - lastBig < .17f || now - lastSoft < .09f) return; lastSoft = now; } else lastBig = now;
+            if (p.Length == 3 && p[1] < 80) { if (Flying || now - lastBig < .17f || now - lastSoft < .09f) return; lastSoft = now; } else lastBig = now;
             int n = p.Length / 3; var ms = new long[1 + n * 2]; var power = new int[1 + n * 2];
             for (int i = 0; i < n; i++) { ms[1 + i * 2] = p[i * 3]; power[1 + i * 2] = Mathf.Clamp(p[i * 3 + 1], 1, 255); if (i < n - 1) ms[2 + i * 2] = p[i * 3 + 2]; }
             Send(ms, power);

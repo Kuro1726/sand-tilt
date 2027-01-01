@@ -41,6 +41,12 @@ namespace SandTilt.Tests
                 // Any open bucket: this loses level 3.
                 Run(view, () => { var c = view.Game.Choices(); return c.Count > 0 ? c[taps++ * 7 % c.Count] : null; }); Assert.AreEqual(GameState.Lose, view.Game.State); Assert.IsTrue(end.gameObject.activeInHierarchy); Assert.IsTrue(end.LosePage.activeSelf);
                 Assert.Greater(end.Bar.fillAmount, 0f); Assert.IsFalse(view.Hud.Retry.gameObject.activeSelf); Assert.AreEqual(0, view.Album);
+                // The last bucket sent is ringed, where the player can see it, and one line says why the round ended.
+                int rings = 0; foreach (var b in view.GetComponentsInChildren<Bucket>()) if (b.Ring) { rings++; Assert.Less(Mathf.Abs(b.Position.x), 2.9f, "hidden in the tunnel"); }
+                Assert.AreEqual(1, rings); Assert.AreEqual(view.Game.Used == Game.Slots ? "why_full" : "why_blocked", view.Hud.Why.Key); Assert.IsTrue(view.Hud.Why.gameObject.activeInHierarchy);
+                // The tab puts the card away to show the board, and brings it back.
+                float up = end.Card.anchoredPosition.y; end.Tab.onClick.Invoke(); for (int f = 0; f < 60; f++) view.Tick(1f / 60f); Assert.IsTrue(end.Peeking); Assert.Less(end.Card.anchoredPosition.y, up - 300f); Assert.AreEqual(0f, view.Hud.Stuck.transform.localScale.x);
+                end.Tab.onClick.Invoke(); for (int f = 0; f < 60; f++) view.Tick(1f / 60f); Assert.IsFalse(end.Peeking); Assert.AreEqual(up, end.Card.anchoredPosition.y, 1f); Assert.AreEqual(1f, view.Hud.Stuck.transform.localScale.x);
                 end.Small.onClick.Invoke(); yield return new WaitForSeconds(.4f); Assert.IsTrue(view.Hud.Panel.LevelPage.activeInHierarchy); view.Hud.Panel.Back.onClick.Invoke(); yield return new WaitForSeconds(.4f);
                 Assert.IsFalse(view.Hud.Open, "Back leads to the card"); Assert.IsTrue(end.gameObject.activeInHierarchy);
                 var before = view.Game; end.Big.onClick.Invoke(); Assert.AreNotSame(before, view.Game); Assert.AreEqual(2, view.LevelIndex); Assert.IsFalse(end.gameObject.activeSelf); Assert.IsTrue(view.Hud.Retry.gameObject.activeSelf);

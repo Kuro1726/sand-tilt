@@ -6,9 +6,10 @@ using System.Threading.Tasks;
 using SandTilt.Rules;
 
 // Looks at the levels without Unity.
-//   dotnet run -c Release -- tune 1 100,100,100,100 60 "YYTYY/##R##/TTTTT"   level 1: move buckets for 60 s until the four bots win this often
+//   dotnet run -c Release -- tune 1 100,100,100,100,100 60 "YYTYY/##R##/TTTTT"   level 1: move buckets for 60 s until the five bots win this often
 //   dotnet run -c Release -- pictures out.ppm      every picture: still, and alive after a win
-//   dotnet run -c Release -- play 200              four bots play every level 200 times
+//   dotnet run -c Release -- play 200              five bots play every level 200 times
+//   dotnet run -c Release -- patterns              players that tap by a fixed rule, without looking
 //   dotnet run -c Release -- waits 40              how long buckets wait for their last grains
 //   dotnet run -c Release -- scan 3 40 60          level 3: 40 rounds for seeds 1 to 60; add 400,500 to try bucket sizes
 static class Program
@@ -19,6 +20,7 @@ static class Program
     {
         if (a[0] == "pictures") Pictures(a[1]);
         else if (a[0] == "play") for (int i = 0; i < Level.All.Length; i++) Console.WriteLine($"{i + 1} {Report(Level.All[i], int.Parse(a[1]))}");
+        else if (a[0] == "patterns") Patterns();
         else if (a[0] == "waits") Waits(int.Parse(a[1]));
         else if (a[0] == "tune") Tune(Level.All[int.Parse(a[1]) - 1], a[2].Split(',').Select(int.Parse).ToArray(), int.Parse(a[3]), a[4], a.Length > 5 ? int.Parse(a[5]) : 1);
         else if (a[0] == "scan") Scan(Level.All[int.Parse(a[1]) - 1], int.Parse(a[2]), int.Parse(a[3]), a.Length > 4 ? a[4].Split(',').Select(int.Parse).ToArray() : null);
@@ -40,6 +42,22 @@ static class Program
             Console.WriteLine($"{Level.All[l].Name}: teal {count[1]} yellow {count[2]} red {count[3]} purple {count[4]}, {g.Total} buckets, {g.Rows} rows");
         }
         using var f = File.Create(path); f.Write(System.Text.Encoding.ASCII.GetBytes($"P6\n{w * 3} {h * n}\n255\n")); f.Write(o);
+    }
+
+    // Players that tap by a fixed rule, such as always the left one. A tray that one of them often beats has a way around thinking.
+    static void Patterns()
+    {
+        foreach (var l in Level.All)
+        {
+            var won = new List<string>(); int n = 0;
+            for (int step = 0; step < 12; step++) for (int gap = 20; gap <= 90; gap += 5)
+            {
+                var g = new Game(l); int taps = 0; n++;
+                while (g.State == GameState.Play && g.Tick < 60 * 300) { if (g.Tick % gap == gap - 5) { var c = g.Choices(); if (c.Count > 0) g.Tap(c[taps++ * step % c.Count]); } g.Step(); g.Events.Clear(); }
+                if (g.State == GameState.Win) won.Add(step + "/" + gap);
+            }
+            Console.WriteLine($"{l.Name}: {won.Count} of {n}  {string.Join(' ', won.Take(20))}");
+        }
     }
 
     // How long buckets wait for their last grains (99% and more), in seconds.
@@ -68,6 +86,8 @@ static class Program
         ("mash", 10, (g, r) => Any(g.Choices(), r)),
         ("random", 42, (g, r) => Any(g.Choices(), r)),
         ("casual", 42, (g, r) => { var f = g.Floor(); var c = g.Choices(); var fit = c.Where(b => f[b.Kind] > 3).ToList(); return fit.Count > 0 ? Any(fit, r) : g.Used < 4 ? Any(c, r) : null; }),
+        // Takes a colour that is in reach, never more than two alike, and keeps one place free. Does not look ahead: most people after a loss or two.
+        ("thinking", 42, (g, r) => { var f = g.Floor(); var c = g.Choices(); var fit = c.Where(b => f[b.Kind] > 3 && g.Belt.Count(o => o != null && o.Kind == b.Kind) < 2).ToList(); if (g.Used < 4 && fit.Count > 0) return Any(fit, r); return g.Used < 5 && !g.Belt.Any(b => b != null && f[b.Kind] > 0) ? Any(c, r) : null; }),
         ("careful", 42, (g, r) => CarefulPlayer.Choose(g)),
     };
     static Pail Any(List<Pail> c, Random r) => c.Count == 0 ? null : c[r.Next(c.Count)];
@@ -83,11 +103,19 @@ static class Program
         return (g.State == GameState.Win, g.Tick / 60.0, most, full / 60.0);
     }
 
-    // Share of rounds won by each bot, then how long the careful one needs.
+    // How often always tapping the leftmost, or the rightmost, open bucket wins, in %.
+    static double Sides(Level l) => 100.0 * ParallelEnumerable.Range(0, 30).Count(i =>
+    {
+        var g = new Game(l); int gap = 20 + i / 2 * 5;
+        while (g.State == GameState.Play && g.Tick < 60 * 300) { if (g.Tick % gap == gap - 5) { var c = g.Choices(); if (c.Count > 0) g.Tap(c[i % 2 == 0 ? 0 : c.Count - 1]); } g.Step(); g.Events.Clear(); }
+        return g.State == GameState.Win;
+    }) / 30;
+
+    // Share of rounds won by each bot, then how long the one that taps anything stares at a full belt, then how long the careful one needs.
     static double[] Wins(Level level, int rounds)
     {
-        var all = Enumerable.Range(0, Bots.Length).Select(b => ParallelEnumerable.Range(0, rounds).Select(i => Round(level, b, i)).ToList()).ToList(); var times = all[3].Select(x => x.time).OrderBy(x => x).ToList();
-        return all.Select(o => o.Count(x => x.win) * 100.0 / rounds).Append(times[rounds / 2]).ToArray();
+        var all = Enumerable.Range(0, Bots.Length).Select(b => ParallelEnumerable.Range(0, rounds).Select(i => Round(level, b, i)).ToList()).ToList(); var times = all[^1].Select(x => x.time).OrderBy(x => x).ToList();
+        return all.Select(o => o.Count(x => x.win) * 100.0 / rounds).Append(all[1].Average(x => x.full)).Append(times[rounds / 2]).ToArray();
     }
 
     static string Report(Level level, int rounds, int first = 0)
@@ -104,9 +132,9 @@ static class Program
     // Swaps and recolours buckets until the bots win as often as wanted. The best tray so far is printed.
     static void Tune(Level l, int[] want, int seconds, string start, int seed)
     {
-        var r = new Random(seed); var clock = System.Diagnostics.Stopwatch.StartNew(); l.Map = start; const int Rounds = 30;
-        double Miss(double[] w) { double m = Math.Pow(Math.Max(0, w[4] - 105), 2); for (int i = 0; i < 4; i++) m += Math.Pow(w[i] - want[i], 2) * (i == 3 ? 4 : 1); return m; }
-        var now = Wins(l, Rounds); double best = Miss(now); string map = start;
+        double best = 0; var r = new Random(seed); var clock = System.Diagnostics.Stopwatch.StartNew(); l.Map = start; const int Rounds = 30;
+        double Miss(double[] w) { double m = Math.Pow(Math.Max(0, w[^1] - 115), 2) + Math.Pow(Math.Max(0, w[^2] - 15), 2); for (int i = 0; i < Bots.Length; i++) m += Math.Pow(w[i] - want[i], 2) * (i == Bots.Length - 1 ? 4 : i == Bots.Length - 2 ? 2 : 1); if (m < best || best == 0) m += Math.Pow(Sides(l), 2) * 2; return m; }
+        var now = Wins(l, Rounds); best = Miss(now); string map = start;
         while (clock.Elapsed.TotalSeconds < seconds && best > 30)
         {
             var c = map.ToCharArray(); int n = 1 + r.Next(2);
@@ -115,14 +143,14 @@ static class Program
                 int i = r.Next(c.Length), j = r.Next(c.Length); if (Level.Letters.IndexOf(c[i]) < 1 || Level.Letters.IndexOf(c[j]) < 1 || c[i] == c[j]) continue; n--;
                 if (r.Next(5) == 0) { if (c.Count(x => x == c[i]) > 2) c[i] = c[j]; } else (c[i], c[j]) = (c[j], c[i]);
             }
-            l.Map = new string(c); var w = Wins(l, Rounds); double miss = Miss(w); if (miss > best) continue; if (miss < best) Console.WriteLine($"{clock.Elapsed.TotalSeconds:0}s mash {w[0]:0} random {w[1]:0} casual {w[2]:0} careful {w[3]:0} in {w[4]:0}s {l.Map}"); best = miss; map = l.Map;
+            l.Map = new string(c); var w = Wins(l, Rounds); double miss = Miss(w); if (miss > best) continue; if (miss < best) Console.WriteLine($"{clock.Elapsed.TotalSeconds:0}s mash {w[0]:0} random {w[1]:0} casual {w[2]:0} thinking {w[3]:0} careful {w[4]:0} in {w[^1]:0}s, full {w[^2]:0}s {l.Map}"); best = miss; map = l.Map;
         }
-        l.Map = map; Console.WriteLine(l.Map + "\n" + Report(l, 200, 5000));
+        l.Map = map; Console.WriteLine(l.Map + $"  always one side {Sides(l):0}%\n" + Report(l, 200, 5000));
     }
 
     static void Scan(Level l, int rounds, int seeds, int[] capacities)
     {
         foreach (int capacity in capacities ?? new[] { l.Capacity }) foreach (double jitter in new[] { 0, 3, 6, 10 })
-            for (int s = 1; s <= seeds; s++) { l.Seed = s; l.Jitter = jitter; l.Capacity = capacity; var w = Wins(l, rounds); Console.WriteLine($"{w[0]:0}\t{w[1]:0}\t{w[2]:0}\t{w[3]:0}\tcapacity {capacity} buckets {new Game(l).Total} jitter {jitter} seed {s}"); }
+            for (int s = 1; s <= seeds; s++) { l.Seed = s; l.Jitter = jitter; l.Capacity = capacity; var w = Wins(l, rounds); Console.WriteLine($"{w[0]:0}\t{w[1]:0}\t{w[2]:0}\t{w[3]:0}\t{w[4]:0}\tcapacity {capacity} buckets {new Game(l).Total} jitter {jitter} seed {s}"); }
     }
 }

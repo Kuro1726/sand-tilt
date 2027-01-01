@@ -94,11 +94,13 @@ namespace SandTilt.EditorTools
                 {
                     if (f % 45 == 40 && view.Game.State == GameState.Play)
                     {
-                        Pail b = null; if (p[4] == "careful") b = CarefulPlayer.Choose(view.Game); else if (p[4] == "bump" || p[4] == "pick") { var c = view.Game.Choices(); if (c.Count > 0) b = c[taps++ * 7 % c.Count]; }
+                        Pail b = null; if (p[4] == "careful") b = CarefulPlayer.Choose(view.Game); else if (p[4] == "bump" || p[4] == "pick" || p[4] == "peek") { var c = view.Game.Choices(); if (c.Count > 0) b = c[taps++ * 7 % c.Count]; }
                         if (b != null) view.Press(b);
                     }
                     // "pick" loses a round and then opens the level page from the card.
                     if (p[4] == "pick" && end >= 0 && f == end + 200 && !picked) { picked = true; view.Hud.End.Small.onClick.Invoke(); }
+                    // "peek" loses a round and then puts the card away.
+                    if (p[4] == "peek" && end >= 0 && f == end + 200 && !picked) { picked = true; view.Hud.End.Tab.onClick.Invoke(); }
                     // "key+30" is 30 frames after the bucket with the key is full.
                     if (key < 0 && holder != null && holder.Count >= holder.Capacity) key = f;
                     string name = f.ToString(), after = end >= 0 ? "end+" + (f - end) : "", unlocked = key >= 0 ? "key+" + (f - key) : ""; bool photo = want.Contains(name) || want.Contains(after) || want.Contains(unlocked);

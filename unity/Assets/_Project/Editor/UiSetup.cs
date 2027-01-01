@@ -86,7 +86,7 @@ namespace SandTilt.EditorTools
         static LetterWord Falling(string name, RectTransform parent, string key, int size, Color color, Color edge)
         {
             var w = Rect(name, parent).gameObject.AddComponent<LetterWord>(); w.Key = key; w.Letters = new RectTransform[12];
-            for (int i = 0; i < w.Letters.Length; i++) { var t = Words("Letter " + (i + 1), (RectTransform)w.transform, "", size, color, Vector2.zero, new Vector2(150, 160), true, 6f); foreach (var o in t.GetComponents<Outline>()) o.effectColor = edge; w.Letters[i] = t.rectTransform; }
+            for (int i = 0; i < w.Letters.Length; i++) { var t = Words("Letter " + (i + 1), (RectTransform)w.transform, "", size, color, Vector2.zero, new Vector2(150, 160), true, 6f); t.GetComponent<RoundOutline>().Color = edge; w.Letters[i] = t.rectTransform; }
             w.gameObject.SetActive(false); return w;
         }
 
@@ -115,6 +115,8 @@ namespace SandTilt.EditorTools
             Picture("Bar", lose, "bar", new Vector2(0, 30), new Vector2(476, 50), true); var hole = Picture("Bar hole", lose, "bar_mask", new Vector2(0, 30), new Vector2(460, 34), true); hole.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             p.Bar = Picture("Sand", hole.rectTransform, "bar_sand", Vector2.zero, new Vector2(460, 34)); p.Bar.type = Image.Type.Filled; p.Bar.fillMethod = Image.FillMethod.Horizontal; p.Bar.fillAmount = 0f;
 
+            p.Tab = Key("Board tab", card, "btn_cream", "board", 27, Ink, new Vector2(184, 226), new Vector2(220, 104), "ic_eye"); p.Tab.transform.SetAsFirstSibling(); p.TabWords = p.Tab.transform.Find("Label").GetComponent<LocalText>(); p.TabIcon = p.Tab.transform.Find("Icon").GetComponent<Image>(); p.EyeIcon = Art("ic_eye"); p.CardIcon = Art("ic_back");
+            foreach (var part in new[] { p.TabWords.transform, p.TabIcon.transform }) ((RectTransform)part).anchoredPosition += new Vector2(0, 9);
             p.BigPlace = Rect("Big button", card); p.BigPlace.anchoredPosition = new Vector2(62, -92); p.Big = Key("Key", p.BigPlace, "btn_orange", "next", 42, Color.white, Vector2.zero, new Vector2(352, 116), "ic_play"); p.BigWords = p.Big.transform.Find("Label").GetComponent<LocalText>(); p.BigIcon = p.Big.transform.Find("Icon").GetComponent<Image>();
             p.SmallPlace = Rect("Small button", card); p.SmallPlace.anchoredPosition = new Vector2(-184, -92); p.Small = Key("Key", p.SmallPlace, "btn_cream", null, 0, Ink, Vector2.zero, new Vector2(116, 116), "ic_restart"); p.SmallIcon = p.Small.transform.Find("Icon").GetComponent<Image>();
             p.NextIcon = Art("ic_play"); p.RepeatIcon = Art("ic_restart"); p.LevelsIcon = Art("ic_tray"); lose.gameObject.SetActive(false); return root.gameObject;
@@ -123,11 +125,13 @@ namespace SandTilt.EditorTools
         // ---- the screen during a round
         static GameObject MakeHud()
         {
-            var root = CanvasRoot("Hud", out var canvas); var h = root.gameObject.AddComponent<Hud>(); h.Canvas = canvas;
-            h.Numbers = new Text[Game.Slots]; for (int i = 0; i < Game.Slots; i++) h.Numbers[i] = Words("Percent " + (i + 1), root, "", 25, Color.white, Vector2.zero, new Vector2(110, 40), true);
+            var root = CanvasRoot("Hud", out var canvas); var h = root.gameObject.AddComponent<Hud>(); h.Canvas = canvas; canvas.pixelPerfect = true;
+            h.Numbers = new Text[Game.Slots]; for (int i = 0; i < Game.Slots; i++) h.Numbers[i] = Words("Percent " + (i + 1), root, "", 31, Color.white, Vector2.zero, new Vector2(110, 40), true);
             h.LevelName = Say("Level", root, "level", 31, Ink, Vector2.zero, new Vector2(200, 50));
             // The big word after a loss falls in letter by letter, so every letter is its own part. LetterWord fills them in.
-            h.Stuck = Falling("Stuck", root, "stuck", 94, new Color32(0xff, 0xe6, 0xd6, 255), new Color32(0x5a, 0x14, 0x20, 255)); h.Done = Falling("Done", root, "done", 82, new Color32(0xff, 0xd2, 0x4d, 255), Edge);
+            h.Stuck = Falling("Stuck", root, "stuck", 94, new Color32(0xff, 0xe6, 0xd6, 255), new Color32(0x5a, 0x14, 0x20, 255));
+            var why = Picture("Why", (RectTransform)h.Stuck.transform, "bar", new Vector2(0, -98), new Vector2(424, 66), true); h.Why = Say("Words", why.rectTransform, "why_full", 30, Color.white, new Vector2(0, 1), new Vector2(400, 50)); h.Stuck.Line = why.rectTransform;
+            h.Done = Falling("Done", root, "done", 82, new Color32(0xff, 0xd2, 0x4d, 255), Edge);
 
             var safe = Rect("Safe area", root); Stretch(safe); safe.gameObject.AddComponent<SafeArea>();
             // Start again on the left, pause on the right.
@@ -196,7 +200,7 @@ namespace SandTilt.EditorTools
         static Text Words(string name, RectTransform parent, string s, int size, Color color, Vector2 at, Vector2 box, bool outline = false, float edge = 2.5f)
         {
             var t = Rect(name, parent).gameObject.AddComponent<Text>(); t.rectTransform.anchoredPosition = at; t.rectTransform.sizeDelta = box; t.font = font; t.fontSize = size; t.text = s; t.color = color; t.alignment = TextAnchor.MiddleCenter; t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
-            if (outline) { var o = t.gameObject.AddComponent<Outline>(); o.effectColor = Edge; o.effectDistance = new Vector2(edge, -edge); if (edge > 5f) { var more = t.gameObject.AddComponent<Outline>(); more.effectColor = new Color32(0x5a, 0x14, 0x20, 255); more.effectDistance = new Vector2(edge * .5f, edge * .5f); } } return t;
+            if (outline) { var o = t.gameObject.AddComponent<RoundOutline>(); o.Color = Edge; o.Width = edge * 1.25f; o.Copies = edge > 5f ? 20 : 12; } return t;
         }
 
         /// <summary>A text in the language of the player. key: a row of Languages/words.csv.</summary>

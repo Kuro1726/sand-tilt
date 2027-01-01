@@ -20,7 +20,7 @@ namespace SandTilt.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.companyName = "Kuro1726"; PlayerSettings.productName = "Sand Tilt";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.bundleVersion = "0.12"; PlayerSettings.Android.bundleVersionCode = 12;
+            PlayerSettings.bundleVersion = "0.13"; PlayerSettings.Android.bundleVersionCode = 13;
             Pipeline(); AssetDatabase.ImportAsset(Root + "Art", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate); Look();
             var palette = Palette(); ModelBaker.Bake(palette);
             Scene(palette, SamplePath); Scene(palette, GamePath);
@@ -103,6 +103,7 @@ namespace SandTilt.EditorTools
             p.Belt = Toy("Belt", "#2f3f60", .3f); p.BeltPad = Toy("Belt pad", "#6f83ab", .3f); p.Tunnel = Toy("Tunnel", "#b98d5e", .7f); p.Grains = Toy("Grains", "#ffffff", 0f);
             p.Gold = Toy("Gold", "#ffc23d", 1f); p.Steel = Toy("Steel", "#d8cfee", 1f); p.IceEdge = Toy("Ice edge", "#3f8fc4", .4f); p.Ground = Toy("Ground", "#bfe4ec", 0f); p.Lamp = Toy("Lamp bar", "#2f3f60", .4f); p.Warning = Toy("Warning", "#ffb733", 0f);
             p.Ice = Custom("Ice", "SandTilt/Ice"); p.Picture = Custom("Picture", "SandTilt/SandPicture"); p.Picture.SetColor("_Back", Hex("#2b3550")); EditorUtility.SetDirty(p.Picture); p.Swirl = Custom("Swirl", "SandTilt/Swirl"); p.Outline = Custom("Outline", "SandTilt/Outline"); p.Outline.SetFloat("_Width", .015f); p.Outline.SetColor("_BaseColor", Hex("#26345a"));
+            p.Ring = Custom("Ring", "SandTilt/Outline"); p.Ring.SetFloat("_Width", .075f); p.Ring.SetColor("_BaseColor", Hex("#ffffff")); p.RingEdge = Custom("Ring edge", "SandTilt/Outline"); p.RingEdge.SetFloat("_Width", .1f); p.RingEdge.SetColor("_BaseColor", Hex("#26345a"));
             EditorUtility.SetDirty(p);
             return p;
         }

@@ -5,7 +5,7 @@ A picture made of sand sits in a frame. Pick a bucket and it jumps onto the belt
 
 ![Two levels at the start, the third in play, and its picture after a win](Docs/unity/screens.png)
 
-Three levels, each with its own picture. The first forgives almost any tap, the second gets tense, and the third is lost by tapping without a plan.
+Three levels, each with its own picture. The first forgives almost any tap, the second gets tense, and the third is lost by anyone who does not plan ahead.
 
 ## How it plays
 
@@ -19,19 +19,19 @@ Three levels, each with its own picture. The first forgives almost any tap, the 
 
 - **4,800 grains, simulated one by one** at a fixed 60 steps a second, in plain C# with no Unity code (`unity/Assets/_Project/Rules`).
 - **Checked against a prototype.** The rules were tried out first as a web page (`Docs/man-choi.html`). A test replays whole rounds and compares a fingerprint of the sand with that page every 100 steps.
-- **Bots measure and tune difficulty.** `tools/man-choi` compiles the same rules without Unity. Four bots play each level hundreds of times, and a tuner moves buckets around until they win as often as the design asks:
+- **Bots measure and tune difficulty.** `tools/man-choi` compiles the same rules without Unity. Five bots play each level hundreds of times, and a tuner moves buckets around until they win as often as the design asks:
 
-  | Level | Taps at random | Taps a matching colour | Plans ahead |
-  |---|---:|---:|---:|
-  | 1 Coral Reef | 99% | 99% | 100% |
-  | 2 Setting Sail | 47% | 71% | 100% |
-  | 3 Sand Castle | 7% | 11% | 99% |
+  | Level | Taps at random | Taps a matching colour | Also keeps a place free | Plans ahead |
+  |---|---:|---:|---:|---:|
+  | 1 Coral Reef | 99% | 99% | 100% | 100% |
+  | 2 Setting Sail | 47% | 71% | 69% | 100% |
+  | 3 Sand Castle | 0% | 0% | 2% | 100% |
 
 - **Pictures are code.** Each one is a function from a point to a paint. The same function gives the sand, the finished picture, its movement after a win and the thumbnail in the menu.
 - **Game feel.** Springs, squash and stretch, short freezes, directional camera kicks, slow motion on the last grain, haptics of different strengths, and a win in which the sand swirls back into a moving picture.
 - **Motion runs on one clock.** Everything moves through `Tick(dt)`, so an editor tool can play a round without Play Mode and photograph any frame at any screen size.
 - **Two languages.** English and Vietnamese through Unity Localization, switched in the pause menu. All words live in one table, `Languages/words.csv`, which a menu command and every build can pull from a shared Google Sheet, without any key. Tests check that no word, language or letter of the font is missing.
-- **Real assets.** 51 meshes and 11 toy prefabs built by an editor script, custom shaders for plastic, ice, sand and the swirl, and 54 sound files.
+- **Real assets.** 52 meshes and 11 toy prefabs built by an editor script, custom shaders for plastic, ice, sand and the swirl, and 54 sound files.
 
 ## Run it
 

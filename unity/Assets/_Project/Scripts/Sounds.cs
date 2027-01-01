@@ -9,10 +9,10 @@ namespace SandTilt
         // Milliseconds, strength, pause.
         static readonly Dictionary<string, int[]> Pulses = new Dictionary<string, int[]>
         {
-            ["start_land"] = new[] { 18, 130, 0 }, ["tap"] = new[] { 12, 95, 0 }, ["jump_tip"] = new[] { 8, 80, 0 }, ["belt_full"] = new[] { 16, 130, 42, 16, 130, 0 }, ["wake"] = new[] { 8, 60, 0 },
+            ["start_land"] = new[] { 18, 130, 0 }, ["tap"] = new[] { 12, 95, 0 }, ["belt_full"] = new[] { 16, 130, 42, 16, 130, 0 },
             ["refuse_path"] = new[] { 14, 110, 0 }, ["refuse_ice"] = new[] { 14, 110, 0 }, ["refuse_lock"] = new[] { 14, 110, 0 }, ["wall"] = new[] { 10, 80, 0 }, ["land"] = new[] { 22, 175, 0 }, ["heart"] = new[] { 12, 90, 0 },
             ["lid"] = new[] { 28, 205, 0 }, ["burst"] = new[] { 26, 215, 0 }, ["burst_gold"] = new[] { 34, 255, 0 }, ["plink"] = new[] { 8, 26, 0 }, ["crack"] = new[] { 10, 90, 0 }, ["crack_last"] = new[] { 24, 190, 0 }, ["unlock"] = new[] { 18, 180, 0 },
-            ["last_grain"] = new[] { 14, 90, 0 }, ["last_full"] = new[] { 12, 200, 0 }, ["lose"] = new[] { 40, 255, 70, 60, 170, 0 }, ["win_start"] = new[] { 34, 255, 28, 16, 130, 0 },
+            ["last_grain"] = new[] { 14, 90, 0 }, ["last_full"] = new[] { 12, 200, 0 }, ["lose"] = new[] { 90, 255, 30, 220, 255, 70, 120, 210, 0 }, ["win_start"] = new[] { 34, 255, 28, 16, 130, 0 },
             ["win_hit_0"] = new[] { 16, 130, 0 }, ["win_hit_1"] = new[] { 16, 155, 0 }, ["win_hit_2"] = new[] { 16, 180, 0 }, ["win_sun"] = new[] { 34, 255, 30, 18, 140, 0 }, ["win_boat"] = new[] { 12, 120, 0 }, ["poke_boat"] = new[] { 12, 110, 0 }, ["poke"] = new[] { 9, 70, 0 },
         };
 

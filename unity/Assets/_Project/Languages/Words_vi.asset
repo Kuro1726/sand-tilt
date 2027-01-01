@@ -114,6 +114,22 @@ MonoBehaviour:
     m_Localized: "\u0110\u1EE7 b\u1ED9 tranh!"
     m_Metadata:
       m_Items: []
+  - m_Id: 274937636970496
+    m_Localized: "Xem b\xE0n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 274937666330624
+    m_Localized: "K\u1EBFt qu\u1EA3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281092207665152
+    m_Localized: "B\u0103ng chuy\u1EC1n h\u1EBFt ch\u1ED7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281092237025280
+    m_Localized: "Kh\xF4ng x\xF4 n\xE0o ra \u0111\u01B0\u1EE3c"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

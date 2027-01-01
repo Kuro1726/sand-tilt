@@ -114,6 +114,22 @@ MonoBehaviour:
     m_Localized: Album complete!
     m_Metadata:
       m_Items: []
+  - m_Id: 274937636970496
+    m_Localized: View board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 274937666330624
+    m_Localized: Results
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281092207665152
+    m_Localized: No room left on the belt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281092237025280
+    m_Localized: No bucket can get out
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

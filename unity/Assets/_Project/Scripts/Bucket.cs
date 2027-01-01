@@ -21,6 +21,8 @@ namespace SandTilt
         [System.NonSerialized] public Spring Squash = new Spring(420, 17), Big = new Spring(420, 18), Swing = new Spring(150, 5);
         /// <summary>A dark line around the bucket: this one can be tapped.</summary>
         [System.NonSerialized] public bool Edge;
+        /// <summary>A thick white line around the bucket: look here.</summary>
+        [System.NonSerialized] public bool Ring;
         /// <summary>Asleep, the bucket shows only colour and shape: no face, no handle. That keeps a full tray calm.</summary>
         [System.NonSerialized] public bool Plain;
         public bool Asleep => Turn > .5f;
@@ -32,7 +34,7 @@ namespace SandTilt
         [SerializeField] internal GameObject smile, openMouth, openEyes, happyEyes, shutEyes, upset;
         [SerializeField] internal MeshFilter mouthShape, tongueShape;
         [SerializeField] internal Renderer[] plastic;
-        [SerializeField] internal GameObject edge;
+        [SerializeField] internal GameObject edge, ring;
 
         Mesh mouth, tongue;
         MaterialPropertyBlock glow;
@@ -85,6 +87,7 @@ namespace SandTilt
             lid.gameObject.SetActive(Lid > 0f); lid.localPosition = new Vector3(0f, .89f + .9f * (1f - Lid), 0f);
 
             if (edge.activeSelf != (Edge && Turn < .5f)) edge.SetActive(!edge.activeSelf);
+            if (ring.activeSelf != Ring) ring.SetActive(Ring);
             glow.SetFloat(GlowId, Glow);
             foreach (var r in plastic) r.SetPropertyBlock(Glow > .001f ? glow : null);
             Face();

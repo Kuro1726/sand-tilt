@@ -58,7 +58,7 @@ namespace SandTilt.EditorTools
         const float MiddleY = Bucket.MiddleY, FaceY = Bucket.FaceY, BaseRadius = Bucket.BaseRadius, WallRadius = Bucket.WallRadius, WallTop = Bucket.WallTop, RimY = Bucket.RimY;
         static readonly Color InkColor = new Color32(0x1b, 0x14, 0x30, 255);
         static readonly float WallTilt = Mathf.Atan2(WallRadius - BaseRadius, WallTop) * Mathf.Rad2Deg;
-        static Mesh bodyMesh, sandMesh, lidMesh, ball, handleMesh, smileMesh, sleepFace, happyFace, shutFace, upsetFace, whites, pupilMesh;
+        static Mesh bodyMesh, ringMesh, sandMesh, lidMesh, ball, handleMesh, smileMesh, sleepFace, happyFace, shutFace, upsetFace, whites, pupilMesh;
         static Vector3 OnWall(float x, float y, float lift, bool back) => Bucket.OnWall(x, y, lift, back);
 
         static void BucketShapes()
@@ -70,6 +70,8 @@ namespace SandTilt.EditorTools
                 new ToyMesh.Corner(.575f, .69f, .05f), new ToyMesh.Corner(.6f, .9f, .07f), new ToyMesh.Corner(.465f, .9f, .05f),
                 new ToyMesh.Corner(.44f, .62f, .1f, .72f), new ToyMesh.Corner(.404f, .22f, .06f, .42f), new ToyMesh.Corner(0f, .22f, 0, .4f),
             }, 64);
+            // The bucket as one closed shape: a line around it must not show up inside the opening or cross the face.
+            ringMesh = ToyMesh.Lathe("Bucket ring", new[] { new ToyMesh.Corner(0f, 0f, 0), new ToyMesh.Corner(Bucket.BaseRadius, 0f, .05f), new ToyMesh.Corner(Bucket.RimRadius, Bucket.Height, .05f), new ToyMesh.Corner(0f, Bucket.Height, 0) }, 40, 4);
             sandMesh = ToyMesh.Lathe("Sand", new[] { new ToyMesh.Corner(1f, 0f, 0), new ToyMesh.Corner(.6f, .62f, .9f), new ToyMesh.Corner(0f, 1f, 0) }, 40, 8);
             lidMesh = ToyMesh.Lathe("Lid", new[]
             {
@@ -143,6 +145,7 @@ namespace SandTilt.EditorTools
             b.sand = Piece("Sand", shell, sandMesh, grains, false).transform;
             b.lid = Node("Lid", shell); b.plastic = new[] { body, grip, Piece("Top", b.lid, lidMesh, main) };
             b.edge = Piece("Body line", shell, bodyMesh, p.Outline, false).gameObject;
+            b.ring = Node("Ring", shell).gameObject; Piece("White", b.ring.transform, ringMesh, p.Ring, false); Piece("Dark", b.ring.transform, ringMesh, p.RingEdge, false); b.ring.SetActive(false);
 
             b.awake = Node("Awake", shell); b.asleep = Node("Asleep", shell);
             b.openEyes = Piece("Open eyes", b.awake, whites, white, false).gameObject; b.pupils = new Transform[2];
@@ -234,7 +237,7 @@ namespace SandTilt.EditorTools
         }
 
         // ---- the table and the picture frame
-        const float StepX = GameView.StepX, StepZ = GameView.StepZ, BeltZ = GameView.BeltZ, BeltTop = GameView.BeltTop, SeatSize = GameView.SeatSize, TunnelX = GameView.TunnelX, PadStep = GameView.PadStep;
+        const float StepX = GameView.StepX, StepZ = GameView.StepZ, BeltZ = GameView.BeltZ, BeltTop = GameView.BeltTop, BeltDeep = GameView.BeltDeep, SeatSize = GameView.SeatSize, TunnelX = GameView.TunnelX, PadStep = GameView.PadStep;
         static Vector3 CellAt(int c, int r) => GameView.CellAt(c, r);
 
         static Table MakeTable(ToyPalette p)
@@ -255,23 +258,23 @@ namespace SandTilt.EditorTools
             for (int c = 0; c < 5; c++) for (int r = 0; r < 5; r++) Slab("Cell", set, CellAt(c, r) + Vector3.up * .035f, new Vector3(StepX - .08f, .03f, StepZ - .08f), .2f, .012f, p.Cell, false);
 
             var belt = table.Belt = Node("Belt", set, new Vector3(0, 0, BeltZ));
-            table.Warning = Slab("Warning", belt, new Vector3(0, -.05f, 0), new Vector3(7.6f, .34f, 1.72f), .2f, .08f, p.Warning, false).GetComponent<Renderer>();
-            Slab("Belt body", belt, new Vector3(0, -.3f, 0), new Vector3(7.4f, BeltTop + .28f, 1.42f), .1f, .07f, p.Belt); var pads = table.Pads = new Transform[25]; var seats = table.Seats = new Transform[Game.Slots]; table.Lights = new Renderer[Game.Slots];
-            for (int i = 0; i < pads.Length; i++) pads[i] = Slab("Pad", belt, Vector3.zero, new Vector3(PadStep - .025f, .03f, 1.22f), .03f, .012f, p.BeltPad, false);
+            table.Warning = Slab("Warning", belt, new Vector3(0, -.05f, 0), new Vector3(7.6f, .34f, BeltDeep + .26f), .2f, .08f, p.Warning, false).GetComponent<Renderer>();
+            Slab("Belt body", belt, new Vector3(0, -.3f, 0), new Vector3(7.4f, BeltTop + .28f, BeltDeep), .1f, .07f, p.Belt); var pads = table.Pads = new Transform[25]; var seats = table.Seats = new Transform[Game.Slots]; table.Lights = new Renderer[Game.Slots];
+            for (int i = 0; i < pads.Length; i++) pads[i] = Slab("Pad", belt, Vector3.zero, new Vector3(PadStep - .025f, .03f, BeltDeep - .16f), .03f, .012f, p.BeltPad, false);
             // A round seat for every place on the belt, so a free place can be seen before a bucket is sent.
             for (int i = 0; i < seats.Length; i++)
             {
                 seats[i] = Node("Seat", belt); Slab("Seat rim", seats[i], Vector3.zero, new Vector3(SeatSize, .05f, SeatSize), SeatSize / 2f - .001f, .024f, p.Cell, false);
-                Slab("Seat dish", seats[i], Vector3.up * .012f, new Vector3(SeatSize - .13f, .045f, SeatSize - .13f), SeatSize / 2f - .066f, .012f, p.Ground, false);
+                Slab("Seat dish", seats[i], Vector3.up * .006f, new Vector3(SeatSize - .13f, .045f, SeatSize - .13f), SeatSize / 2f - .066f, .012f, p.Ground, false);
             }
             foreach (float s in new[] { -1f, 1f })
             {
-                Slab("Tunnel", set, new Vector3(s * (TunnelX + 1f), -.5f, BeltZ), new Vector3(2f, 2.35f, 1.95f), .26f, .2f, p.Tunnel);
-                Slab("Tunnel mouth", set, new Vector3(s * (TunnelX - .01f), BeltTop - .02f, BeltZ - .02f), new Vector3(.06f, 1.12f, 1.4f), .03f, .02f, p.Belt, false);
+                Slab("Tunnel", set, new Vector3(s * (TunnelX + 1f), -.5f, BeltZ), new Vector3(2f, 2f, BeltDeep + .44f), .26f, .2f, p.Tunnel);
+                Slab("Tunnel mouth", set, new Vector3(s * (TunnelX - .01f), BeltTop - .02f, BeltZ - .02f), new Vector3(.06f, .94f, BeltDeep), .03f, .02f, p.Belt, false);
             }
 
             // One lamp for every place on the belt, lit in the colour of its bucket.
-            var lamps = table.Lamps = Node("Lamps", set, new Vector3(0, -.1f, 4.18f)); Slab("Lamp bar", lamps, Vector3.zero, new Vector3(2.5f, .16f, .52f), .24f, .06f, p.Lamp);
+            var lamps = table.Lamps = Node("Lamps", set, new Vector3(0, -.1f, 4.28f)); Slab("Lamp bar", lamps, Vector3.zero, new Vector3(2.5f, .16f, .52f), .24f, .06f, p.Lamp);
             for (int i = 0; i < Game.Slots; i++) { var spot = Part("Lamp", lamps, ball, p.Belt, new Vector3((i - 2) * .44f, .15f, 0), false); spot.localScale = new Vector3(.155f, .09f, .155f); table.Lights[i] = spot.GetComponent<Renderer>(); }
 
             return table;

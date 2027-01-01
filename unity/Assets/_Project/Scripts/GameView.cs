@@ -14,8 +14,8 @@ namespace SandTilt
         public ToyPalette Palette; public SoundBank Bank; public Hud HudPrefab;
         public Camera View;
 
-        internal const float Pitch = 62f, StepX = 1.3f, StepZ = 1.34f, BeltZ = 5.6f, BeltTop = .4f, TrayScale = .85f, BeltScale = .84f, SeatSize = .86f, BeltTilt = 12f, TrayTilt = 14f, SleepTilt = 8f;
-        internal const float PlayMiddle = 4.3f, WinMiddle = 8.95f, TunnelX = 3.38f, PadStep = (float)(Game.Loop / 25) * SandBoard.Cell, SeatTop = BeltTop - .115f; // the bucket leans back, so it sinks into its seat until the front edge is in too
+        internal const float Pitch = 62f, StepX = 1.3f, StepZ = 1.34f, BeltZ = 5.5f, BeltDeep = 1f, BoardUp = 8.8f, BeltTop = .4f, TrayScale = .85f, BeltScale = .7f, SeatSize = .72f, BeltTilt = 12f, TrayTilt = 14f, SleepTilt = 8f;
+        internal const float PlayMiddle = 4.2f, WinMiddle = 8.63f, TunnelX = 3.38f, PadStep = (float)(Game.Loop / 25) * SandBoard.Cell, SeatTop = BeltTop - .07f; // the bucket leans back, so it sinks into its seat until the front edge is in too
         internal static readonly Quaternion ToCamera = Quaternion.Euler(Pitch, 0, 0);
 
         /// <summary>What the view remembers about one bucket.</summary>
@@ -37,13 +37,13 @@ namespace SandTilt
 
         readonly Timeline time = new Timeline(); readonly Dictionary<Pail, Piece> pieces = new Dictionary<Pail, Piece>(); readonly List<Piece> leaving = new List<Piece>();
         Transform round; Table table; Transform[] pads, seats; SandGrains grains; MaterialPropertyBlock warn;
-        Spring sag, kickX, kickY, frame, lampPop, zoom; int[] drop; float luck, heart, winning, clock, steps, hold, slow = 1f, slowTo = 1f, blockClock, middle, idle; int blocking, allSand; bool ready, touched, waiting; Vector3 slowAt;
+        Spring sag, kickX, kickY, frame, lampPop, zoom; int[] drop; float luck, heart, winning, clock, steps, hold, slow = 1f, slowTo = 1f, blockClock, middle, idle; int blocking, allSand; bool ready, touched, waiting; Vector3 slowAt; Vector2 jolt; readonly List<Piece> sent = new List<Piece>(); float roll;
 
         internal static Vector3 CellAt(int c, int r) => new Vector3((c - 2) * StepX, 0f, (2 - r) * StepZ);
         static Vector3 Up(float screen, float depth) => ToCamera * new Vector3(0f, screen, depth);
         static float ColumnX(float cell) => (cell + .5f) * SandBoard.Cell - SandBoard.Wide / 2f;
         // Under the picture a bucket moves with the sand columns; past its edges it speeds up into the tunnel.
-        float SlotX(int i) { float c = (float)Game.SlotCell(i), o = c < 0 ? c : c > Game.W ? c - Game.W : 0; return Mathf.Clamp((c + Mathf.Sign(o) * o * o * .083f) * SandBoard.Cell - SandBoard.Wide / 2f, -4.35f, 4.35f); }
+        float SlotX(int i) { float c = Mathf.Repeat((float)Game.SlotCell(i) + 10f + roll, (float)Game.Loop) - 10f, o = c < 0 ? c : c > Game.W ? c - Game.W : 0; return Mathf.Clamp((c + Mathf.Sign(o) * o * o * .083f) * SandBoard.Cell - SandBoard.Wide / 2f, -4.35f, 4.35f); }
 
         void Awake() { Application.targetFrameRate = 60; LevelIndex = Mathf.Clamp(PlayerPrefs.GetInt("level", 0), 0, Level.All.Length - 1); Album = PlayerPrefs.GetInt("album", 0); Build(); }
 
@@ -89,7 +89,7 @@ namespace SandTilt
             if (round != null) Kill(round.gameObject); round = Props.Node("Round", transform); time.Clear(); pieces.Clear(); leaving.Clear(); grains.Clear(); Hud.Clear(); Hud.Mark(LevelIndex);
             Game = new Game(Level.All[LevelIndex]); Board.Begin(Game);
             sag = new Spring(330, 9); kickX = new Spring(400, 15); kickY = new Spring(400, 15); frame = new Spring(260, 13); lampPop = new Spring(420, 15); zoom = new Spring(180, 12);
-            steps = hold = blockClock = idle = 0f; slow = slowTo = 1f; blocking = 0; middle = PlayMiddle; winning = 0f; ready = false; allSand = Game.Left;
+            steps = hold = blockClock = idle = 0f; slow = slowTo = 1f; blocking = 0; jolt = Vector2.zero; sent.Clear(); roll = 0f; middle = PlayMiddle; winning = 0f; ready = false; allSand = Game.Left;
 
             foreach (var wall in Game.Level.Walls) Props.Place(Palette.Wall, round, CellAt(wall.Column, wall.Row) + Vector3.up * .06f);
             foreach (var b in Game.InTray())
@@ -156,7 +156,7 @@ namespace SandTilt
                 case TapResult.BeltFull: Sounds.Cue("belt_full"); v.Look.Mood = -1f; time.After(.7f, () => v.Look.Mood = 0f); time.Run(Shake(v, .16f, 6f, .34f)); lampPop.V += 9f; return;
                 case TapResult.Ignored: return;
             }
-            touched = true; Sounds.Cue("tap"); if (b.SlideTime > 0) Sounds.Cue("slide"); v.From = CellAt(b.Way[b.Way.Count - 1].Column, 0); v.Jumped = false; v.Look.Squash.V += 6f; v.Look.Swing.V -= 9f; Dust(at, 6, .06f);
+            sent.Add(v); touched = true; Sounds.Cue("tap"); if (b.SlideTime > 0) Sounds.Cue("slide"); v.From = CellAt(b.Way[b.Way.Count - 1].Column, 0); v.Jumped = false; v.Look.Squash.V += 6f; v.Look.Swing.V -= 9f; Dust(at, 6, .06f);
             foreach (var o in Game.InTray()) if (o.Row == b.Row && Mathf.Abs(o.Column - b.Column) == 1) pieces[o].Nudge.V += (o.Column - b.Column) * 2.2f;
         }
 
@@ -242,9 +242,21 @@ namespace SandTilt
 
         void Lose(int colours)
         {
-            Sounds.Cue("lose"); blocking = colours; blockClock = 0f; hold = .12f; Kick(12f, -9f); int i = 0;
+            Sounds.Cue("lose"); blocking = colours; blockClock = 0f; hold = .12f; int i = 0;
+            // Meant to startle: a hard hit that throws the view from side to side, while the phone buzzes.
+            zoom.V += 1.4f; sag.V += 2.2f; time.Run(time.Over(.5f, t => jolt = new Vector2(Mathf.Cos(t * 31f) * .42f, Mathf.Sin(t * 25f) * .3f) * ((1f - t) * (1f - t))));
             foreach (var b in Game.Belt) if (b != null) { var v = pieces[b]; time.After(i++ * .05f, () => { v.Look.Mood = -1f; Hop(v, 6f, 0f); }); }
-            time.After(1.05f, Hud.ShowStuck); int colour = 0; while ((colours >> (colour + 1) & 1) == 0) colour++; time.After(1.55f, () => Hud.ShowLoss(colour, 1f - Game.Left / (float)allSand));
+            time.Run(ShowLastMove()); bool full = Game.Used == Game.Slots; time.After(1.05f, () => Hud.ShowStuck(full)); int colour = 0; while ((colours >> (colour + 1) & 1) == 0) colour++; time.After(1.55f, () => Hud.ShowLoss(colour, 1f - Game.Left / (float)allSand));
+        }
+
+        /// <summary>Rings the bucket that was sent last, or the latest one still on the belt when that one was filled and left. If it stands in the tunnel, the belt first rolls it into view.</summary>
+        IEnumerator ShowLastMove()
+        {
+            var v = sent.FindLast(s => System.Array.IndexOf(Game.Belt, s.Pail) >= 0); if (v == null) yield break; int slot = System.Array.IndexOf(Game.Belt, v.Pail);
+            const float margin = 8f; float loop = (float)Game.Loop, c = (float)Game.SlotCell(slot), to = 0f;
+            if (c < margin || c > Game.W - margin) { float on = Mathf.Repeat(margin - c, loop), back = Mathf.Repeat(c - (Game.W - margin), loop); to = on < back ? on : -back; }
+            yield return time.Wait(.4f); if (to != 0f) yield return time.Over(.4f, t => roll = to * Ease.Smooth(t));
+            for (int i = 0; i < 3; i++) { v.Look.Ring = true; Hop(v, 0f, 3.5f); yield return time.Wait(.2f); if (i < 2) { v.Look.Ring = false; yield return time.Wait(.12f); } }
         }
 
         IEnumerator Win(Vector3 burst)
@@ -288,6 +300,7 @@ namespace SandTilt
                 steps += dt * 60f;
                 while (steps >= .999f && hold <= 0f && Game.State == GameState.Play) { steps -= 1f; Game.Step(); var now = Game.Events.ToArray(); Game.Events.Clear(); foreach (var e in now) Happened(e); }
                 Rouse(false);
+                Sounds.Haptics.Flying = false; foreach (var b in Game.Belt) if (b != null && b.Flying > 0) Sounds.Haptics.Flying = true;
                 if (Game.Used == Game.Slots) { heart -= dt; if (heart <= 0f) { heart = .72f; Sounds.Cue("heart"); lampPop.V += 2.4f; } }
                 if (!touched && idle > 2.6f) { idle = 1f; var c = Game.Choices(); if (c.Count > 0) Hop(pieces[c[0]], 6f, 2.4f); } // nobody has tapped yet: a bucket hops to say "me!"
             }
@@ -305,7 +318,7 @@ namespace SandTilt
                 if (v.Key != null) { v.Key.localPosition = v.Look.Position + ToCamera * new Vector3(.36f, .16f, -.95f); v.Key.localRotation = ToCamera * Quaternion.Euler(0, 0, 14f + 7f * Mathf.Sin(clock * 3f)); v.Key.localScale = Vector3.one * Mathf.Min(1f, v.Look.Scale / TrayScale); }
                 if (v.Ice != null) v.Ice.transform.localScale = Vector3.one * Mathf.Min(1f, v.Look.Scale / TrayScale); if (v.Hold != null && v.LockShown && v.Pail.Locked) v.Hold.localScale = Vector3.one * Mathf.Min(1f, v.Look.Scale / TrayScale);
             }
-            BeltAndLamps(dt); if (Board.WinClock >= 0f) { Board.Life.HeroPop = heroPop.X; Board.Life.FriendPop = friendPop.X; Board.TickWin(dt); } else Board.ShowSand(Game, drop, blocking, blockClock);
+            BeltAndLamps(dt); if (Board.WinClock >= 0f) { Board.Life.HeroPop = heroPop.X; Board.Life.FriendPop = friendPop.X; Board.TickWin(dt); } else Board.ShowSand(Game, drop, Hud.End.Peeking ? 0 : blocking, blockClock);
             grains.Tick(dt); Frame(); Numbers(); Hud.Tick(real, Board.Root.position);
         }
 
@@ -338,8 +351,8 @@ namespace SandTilt
         void BeltAndLamps(float dt)
         {
             int used = Game.Used; bool playing = Game.State != GameState.Win; table.Belt.localPosition = new Vector3(0, sag.X, BeltZ);
-            for (int i = 0; i < pads.Length; i++) pads[i].localPosition = new Vector3(Mathf.Repeat((float)Game.Offset * SandBoard.Cell + i * PadStep, PadStep * pads.Length) - PadStep * pads.Length / 2f, BeltTop - .03f, 0f);
-            for (int i = 0; i < seats.Length; i++) seats[i].localPosition = new Vector3(SlotX(i), BeltTop, 0f);
+            for (int i = 0; i < pads.Length; i++) pads[i].localPosition = new Vector3(Mathf.Repeat(((float)Game.Offset + roll) * SandBoard.Cell + i * PadStep, PadStep * pads.Length) - PadStep * pads.Length / 2f, BeltTop - .03f, 0f);
+            for (int i = 0; i < seats.Length; i++) seats[i].localPosition = new Vector3(SlotX(i), BeltTop - .015f, 0f);
             bool alarm = used >= 4 && playing; if (table.Warning.gameObject.activeSelf != alarm) table.Warning.gameObject.SetActive(alarm);
             if (alarm) { warn.SetColor("_BaseColor", used > 4 ? new Color(1f, .22f, .2f) : new Color(1f, .7f, .2f)); warn.SetFloat("_Glow", used > 4 ? .55f + .45f * Mathf.Sin(clock * 11f) : .3f + .3f * Mathf.Sin(clock * 5f)); table.Warning.SetPropertyBlock(warn); }
             table.Lamps.localScale = Vector3.one * (1f + lampPop.X * .5f) * (1f - winning); int n = 0;
@@ -349,19 +362,19 @@ namespace SandTilt
 
         void Numbers()
         {
-            if (winning <= 0f && Mathf.Abs(kickX.X) + Mathf.Abs(kickY.X) + Mathf.Abs(zoom.X) < .001f && slow > .999f) Hud.PlaceCorners(Up(9.12f, 2.4f) + ToCamera * new Vector3(0f, SandBoard.High / 2f + .74f, 0f));
+            if (winning <= 0f && Mathf.Abs(kickX.X) + Mathf.Abs(kickY.X) + Mathf.Abs(zoom.X) + jolt.sqrMagnitude < .001f && slow > .999f) Hud.PlaceCorners(Up(BoardUp, 2.4f) + ToCamera * new Vector3(0f, SandBoard.High / 2f + .74f, 0f));
             Hud.PlaceName(Board.Root.TransformPoint(new Vector3(0f, SandBoard.High / 2f + .47f, -.12f)));
-            for (int i = 0; i < Game.Slots; i++) { var b = Game.Belt[i]; bool on = b != null && b.Flying <= 0; float x = on ? pieces[b].Look.Position.x : 0f; Hud.Number(i, on && Mathf.Abs(x) < 2.7f, on ? pieces[b].Shown : 0f, new Vector3(x, .1f, BeltZ - .82f)); }
+            for (int i = 0; i < Game.Slots; i++) { var b = Game.Belt[i]; bool on = b != null && b.Flying <= 0; float x = on ? pieces[b].Look.Position.x : 0f; Hud.Number(i, on && Mathf.Abs(x) < 2.7f, on ? pieces[b].Shown : 0f, new Vector3(x, .1f, BeltZ - BeltDeep / 2f - .13f)); }
         }
 
         void Frame()
         {
-            Board.Root.localPosition = Up(9.12f + frame.X * .5f, 2.4f);
+            Board.Root.localPosition = Up(BoardUp + frame.X * .5f, 2.4f);
             // Fit by width on a phone, by height on a wide screen.
             float half = Mathf.Tan(View.fieldOfView * Mathf.Deg2Rad / 2f), away = Mathf.Lerp(Mathf.Max(4.08f / (half * View.aspect), 8.75f / half), Mathf.Max(3.9f / (half * View.aspect), 6.7f / half), winning) * (1f - Mathf.Clamp(zoom.X, -.1f, .12f)); float near = slowTo < 1f ? 1f - slow : 0f;
             // A camera hole at the top pushes the pause button down, so the board makes room for it.
             float inset = View.targetTexture != null ? TestInset : 1f - Screen.safeArea.yMax / Screen.height, room = Mathf.Min(inset, .035f) * 2f * half * away;
-            View.transform.rotation = ToCamera; View.transform.position = Up(middle + room, 1.2f) + ToCamera * new Vector3(kickX.X * .06f + slowAt.x * near * .3f, kickY.X * .06f, -away * (1f - .13f * near));
+            View.transform.rotation = ToCamera; View.transform.position = Up(middle + room, 1.2f) + ToCamera * new Vector3(kickX.X * .06f + jolt.x + slowAt.x * near * .3f, kickY.X * .06f + jolt.y, -away * (1f - .13f * near));
         }
     }
 }
