@@ -102,6 +102,18 @@ MonoBehaviour:
     m_Localized: Play again
     m_Metadata:
       m_Items: []
+  - m_Id: 256249135357952
+    m_Localized: WELL DONE!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 256249202466816
+    m_Localized: Sand cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 256249202466817
+    m_Localized: Album complete!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -30,6 +30,35 @@ namespace SandTilt.Tests
             panel.Tongue.onClick.Invoke(); yield return null; Assert.AreEqual(code, Language.Code); Assert.AreEqual(tab, view.Hud.LevelName.GetComponent<UnityEngine.UI.Text>().text);
         }
 
+        /// <summary>Loses a round and wins one at full speed, and uses the card that follows each.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheCardsAfterARoundLeadOn()
+        {
+            int level = PlayerPrefs.GetInt("level", 0), album = PlayerPrefs.GetInt("album", 0); PlayerPrefs.SetInt("level", 2); PlayerPrefs.SetInt("album", 0);
+            try
+            {
+                SceneManager.LoadScene("Game"); yield return null; yield return null; var view = Object.FindObjectOfType<GameView>(); var end = view.Hud.End; int taps = 0;
+                // Any open bucket: this loses level 3.
+                Run(view, () => { var c = view.Game.Choices(); return c.Count > 0 ? c[taps++ * 7 % c.Count] : null; }); Assert.AreEqual(GameState.Lose, view.Game.State); Assert.IsTrue(end.gameObject.activeInHierarchy); Assert.IsTrue(end.LosePage.activeSelf);
+                Assert.Greater(end.Bar.fillAmount, 0f); Assert.IsFalse(view.Hud.Retry.gameObject.activeSelf); Assert.AreEqual(0, view.Album);
+                end.Small.onClick.Invoke(); yield return new WaitForSeconds(.4f); Assert.IsTrue(view.Hud.Panel.LevelPage.activeInHierarchy); view.Hud.Panel.Back.onClick.Invoke(); yield return new WaitForSeconds(.4f);
+                Assert.IsFalse(view.Hud.Open, "Back leads to the card"); Assert.IsTrue(end.gameObject.activeInHierarchy);
+                var before = view.Game; end.Big.onClick.Invoke(); Assert.AreNotSame(before, view.Game); Assert.AreEqual(2, view.LevelIndex); Assert.IsFalse(end.gameObject.activeSelf); Assert.IsTrue(view.Hud.Retry.gameObject.activeSelf);
+
+                end.gameObject.SetActive(false); view.Hud.Panel.Show(); view.Hud.Panel.LevelChoices[0].onClick.Invoke(); yield return new WaitForSeconds(.5f); Assert.AreEqual(0, view.LevelIndex);
+                Run(view, () => CarefulPlayer.Choose(view.Game)); Assert.AreEqual(GameState.Win, view.Game.State); Assert.IsTrue(end.WinPage.activeInHierarchy); Assert.IsTrue(end.Pictures[0].activeSelf); Assert.IsFalse(end.Pictures[1].activeSelf); Assert.AreEqual(1, PlayerPrefs.GetInt("album"));
+                end.Big.onClick.Invoke(); Assert.AreEqual(1, view.LevelIndex); Assert.AreEqual(GameState.Play, view.Game.State);
+            }
+            finally { PlayerPrefs.SetInt("level", level); PlayerPrefs.SetInt("album", album); PlayerPrefs.Save(); }
+        }
+
+        // Plays to the end without waiting for the clock, then lets the closing show run out.
+        static void Run(GameView view, System.Func<Pail> choose)
+        {
+            for (int f = 0; f < 60 * 200 && view.Game.State == GameState.Play; f++) { if (f % 45 == 40) { var b = choose(); if (b != null) view.Press(b); } view.Board.Paint = f % 8 == 0; view.Tick(1f / 60f); }
+            view.Board.Paint = true; for (int f = 0; f < 60 * 8; f++) view.Tick(1f / 60f);
+        }
+
         /// <summary>A real Play Mode run: the computer plays, and we listen to what reaches the speaker. Any error in the console fails the test.</summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator TheGameMakesCleanSoundWhilePlaying()

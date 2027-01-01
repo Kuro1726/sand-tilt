@@ -83,20 +83,22 @@ namespace SandTilt.EditorTools
                 var p = job.Split('|'); int w = int.Parse(p[1]), h = int.Parse(p[2]);
                 EditorSceneManager.OpenScene("Assets/_Project/Scenes/Game.unity"); var view = UnityEngine.Object.FindObjectOfType<GameView>();
                 var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
-                view.View.targetTexture = rt; view.View.aspect = w / (float)h; view.LevelIndex = int.Parse(p[3]); UnityEngine.Localization.Settings.LocalizationSettings.InitializationOperation.WaitForCompletion(); Language.Use(Arg("-language") ?? "en"); var before = p.Length > 6 ? Try(view.Palette, p[6]) : null; view.Build(); Canvas.ForceUpdateCanvases();
+                view.View.targetTexture = rt; view.View.aspect = w / (float)h; view.LevelIndex = int.Parse(p[3]); view.Album = (1 << view.LevelIndex) - 1; UnityEngine.Localization.Settings.LocalizationSettings.InitializationOperation.WaitForCompletion(); Language.Use(Arg("-language") ?? "en"); var before = p.Length > 6 ? Try(view.Palette, p[6]) : null; view.Build(); Canvas.ForceUpdateCanvases();
                 // Besides frame numbers: "end+30" is 30 frames after the round is decided.
                 var want = new System.Collections.Generic.List<string>(p[5].Split(',')); int end = -1, key = -1, limit = 60 * 200, taps = 0; Pail holder = null; foreach (var b in view.Game.InTray()) if (b.HasKey) holder = b;
                 if (p[4] == "panel" || p[4] == "levels") { view.Hud.Panel.Show(); view.Hud.Panel.Turn(p[4] == "levels"); view.Hud.TickPanel(0f); }
                 // "hole" pretends the phone has a camera hole; "off" shows the three switches turned off.
                 if (p[4] == "hole") { view.TestInset = .045f; var safe = view.Hud.GetComponentInChildren<SafeArea>(); safe.enabled = false; var area = (RectTransform)safe.transform; area.anchorMin = Vector2.zero; area.anchorMax = new Vector2(1f, 1f - view.TestInset); area.offsetMin = area.offsetMax = Vector2.zero; }
-                if (p[4] == "off") { view.Hud.Panel.Show(); foreach (var t in view.Hud.Panel.GetComponentsInChildren<ToyToggle>()) t.Flip(false); }
+                bool picked = false; if (p[4] == "off") { view.Hud.Panel.Show(); foreach (var t in view.Hud.Panel.GetComponentsInChildren<ToyToggle>()) t.Flip(false); }
                 for (int f = 0; f < limit && want.Count > 0; f++)
                 {
                     if (f % 45 == 40 && view.Game.State == GameState.Play)
                     {
-                        Pail b = null; if (p[4] == "careful") b = CarefulPlayer.Choose(view.Game); else if (p[4] == "bump") { var c = view.Game.Choices(); if (c.Count > 0) b = c[taps++ * 7 % c.Count]; }
+                        Pail b = null; if (p[4] == "careful") b = CarefulPlayer.Choose(view.Game); else if (p[4] == "bump" || p[4] == "pick") { var c = view.Game.Choices(); if (c.Count > 0) b = c[taps++ * 7 % c.Count]; }
                         if (b != null) view.Press(b);
                     }
+                    // "pick" loses a round and then opens the level page from the card.
+                    if (p[4] == "pick" && end >= 0 && f == end + 200 && !picked) { picked = true; view.Hud.End.Small.onClick.Invoke(); }
                     // "key+30" is 30 frames after the bucket with the key is full.
                     if (key < 0 && holder != null && holder.Count >= holder.Capacity) key = f;
                     string name = f.ToString(), after = end >= 0 ? "end+" + (f - end) : "", unlocked = key >= 0 ? "key+" + (f - key) : ""; bool photo = want.Contains(name) || want.Contains(after) || want.Contains(unlocked);

@@ -19,7 +19,7 @@ namespace SandTilt.Tests
                 foreach (StringTable t in words.StringTables)
                 {
                     string s = t.GetEntry(key.Id)?.Value, at = key.Key + " in " + t.LocaleIdentifier.Code; Assert.IsFalse(string.IsNullOrEmpty(s), at); foreach (char c in s) Assert.IsTrue(font.HasCharacter(c), at + ": the font lacks " + c);
-                    if (key.Key == "stuck") Assert.LessOrEqual(s.Count(c => c != ' '), 12, at); Assert.AreEqual(((StringTable)words.StringTables[0]).GetEntry(key.Id).Value.Contains("{0}"), s.Contains("{0}"), at);
+                    if (key.Key == "stuck" || key.Key == "done") Assert.LessOrEqual(s.Count(c => c != ' '), 12, at); Assert.AreEqual(((StringTable)words.StringTables[0]).GetEntry(key.Id).Value.Contains("{0}"), s.Contains("{0}"), at);
                 }
         }
 
@@ -28,7 +28,7 @@ namespace SandTilt.Tests
         {
             var words = LocalizationEditorSettings.GetStringTableCollection(Language.Table).SharedData; var hud = AssetDatabase.LoadAssetAtPath<Hud>("Assets/_Project/Prefabs/UI/Hud.prefab"); var texts = hud.GetComponentsInChildren<LocalText>(true);
             Assert.Greater(texts.Length, 15); foreach (var t in texts) Assert.IsNotNull(words.GetEntry(t.Key), t.name + ": " + t.Key);
-            foreach (var f in Directory.GetFiles("Assets/_Project/Scripts", "*.cs", SearchOption.AllDirectories)) foreach (Match m in Regex.Matches(File.ReadAllText(f), @"(?:Language\.Say|Hud\.ShowAgain|Refresh)\(""(\w+)""")) Assert.IsNotNull(words.GetEntry(m.Groups[1].Value), m.Value);
+            foreach (var f in Directory.GetFiles("Assets/_Project/Scripts", "*.cs", SearchOption.AllDirectories)) foreach (Match m in Regex.Matches(File.ReadAllText(f), @"(?:Language\.Say|Open|Refresh)\(""(\w+)""")) Assert.IsNotNull(words.GetEntry(m.Groups[1].Value), m.Value);
         }
 
         [Test]

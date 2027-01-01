@@ -30,12 +30,14 @@ namespace SandTilt
         public Hud Hud { get; private set; }
         public Sounds Sounds { get; private set; }
         public int LevelIndex;
+        /// <summary>The pictures won so far, one bit for every level.</summary>
+        [System.NonSerialized] public int Album;
         /// <summary>Photo tests have no real screen: they pretend to have a camera hole this tall (share of the height).</summary>
         [System.NonSerialized] public float TestInset;
 
         readonly Timeline time = new Timeline(); readonly Dictionary<Pail, Piece> pieces = new Dictionary<Pail, Piece>(); readonly List<Piece> leaving = new List<Piece>();
         Transform round; Table table; Transform[] pads, seats; SandGrains grains; MaterialPropertyBlock warn;
-        Spring sag, kickX, kickY, frame, lampPop, zoom; int[] drop; float luck, heart, winning, clock, steps, hold, slow = 1f, slowTo = 1f, blockClock, middle, idle; int blocking; bool ready, touched, canRestart, waiting; Vector3 slowAt;
+        Spring sag, kickX, kickY, frame, lampPop, zoom; int[] drop; float luck, heart, winning, clock, steps, hold, slow = 1f, slowTo = 1f, blockClock, middle, idle; int blocking, allSand; bool ready, touched, waiting; Vector3 slowAt;
 
         internal static Vector3 CellAt(int c, int r) => new Vector3((c - 2) * StepX, 0f, (2 - r) * StepZ);
         static Vector3 Up(float screen, float depth) => ToCamera * new Vector3(0f, screen, depth);
@@ -43,7 +45,7 @@ namespace SandTilt
         // Under the picture a bucket moves with the sand columns; past its edges it speeds up into the tunnel.
         float SlotX(int i) { float c = (float)Game.SlotCell(i), o = c < 0 ? c : c > Game.W ? c - Game.W : 0; return Mathf.Clamp((c + Mathf.Sign(o) * o * o * .083f) * SandBoard.Cell - SandBoard.Wide / 2f, -4.35f, 4.35f); }
 
-        void Awake() { Application.targetFrameRate = 60; LevelIndex = Mathf.Clamp(PlayerPrefs.GetInt("level", 0), 0, Level.All.Length - 1); Build(); }
+        void Awake() { Application.targetFrameRate = 60; LevelIndex = Mathf.Clamp(PlayerPrefs.GetInt("level", 0), 0, Level.All.Length - 1); Album = PlayerPrefs.GetInt("album", 0); Build(); }
 
         void Update()
         {
@@ -87,7 +89,7 @@ namespace SandTilt
             if (round != null) Kill(round.gameObject); round = Props.Node("Round", transform); time.Clear(); pieces.Clear(); leaving.Clear(); grains.Clear(); Hud.Clear(); Hud.Mark(LevelIndex);
             Game = new Game(Level.All[LevelIndex]); Board.Begin(Game);
             sag = new Spring(330, 9); kickX = new Spring(400, 15); kickY = new Spring(400, 15); frame = new Spring(260, 13); lampPop = new Spring(420, 15); zoom = new Spring(180, 12);
-            steps = hold = blockClock = idle = 0f; slow = slowTo = 1f; blocking = 0; middle = PlayMiddle; winning = 0f; ready = canRestart = false;
+            steps = hold = blockClock = idle = 0f; slow = slowTo = 1f; blocking = 0; middle = PlayMiddle; winning = 0f; ready = false; allSand = Game.Left;
 
             foreach (var wall in Game.Level.Walls) Props.Place(Palette.Wall, round, CellAt(wall.Column, wall.Row) + Vector3.up * .06f);
             foreach (var b in Game.InTray())
@@ -137,7 +139,7 @@ namespace SandTilt
         public void Touch(Vector2 screen)
         {
             if (Board.WinClock >= 0f) { Poke(screen); return; }
-            if (Game.State == GameState.Lose) { if (canRestart) Begin(true); return; }
+            if (Game.State == GameState.Lose) return;
             var ray = View.ScreenPointToRay(screen); float far = (.45f - ray.origin.y) / ray.direction.y; Vector3 p = ray.GetPoint(far);
             int c = Mathf.RoundToInt(p.x / StepX) + 2, r = 2 - Mathf.RoundToInt(p.z / StepZ); if (c < 0 || c > 4 || r < 0 || r >= Game.Rows) return;
             if (ready && Game.IsWall(c, r)) Sounds.Cue("wall"); else Press(Game.At(c, r));
@@ -242,11 +244,12 @@ namespace SandTilt
         {
             Sounds.Cue("lose"); blocking = colours; blockClock = 0f; hold = .12f; Kick(12f, -9f); int i = 0;
             foreach (var b in Game.Belt) if (b != null) { var v = pieces[b]; time.After(i++ * .05f, () => { v.Look.Mood = -1f; Hop(v, 6f, 0f); }); }
-            time.After(1.05f, Hud.ShowStuck); time.After(1.45f, () => { canRestart = true; Hud.ShowAgain("again"); });
+            time.After(1.05f, Hud.ShowStuck); int colour = 0; while ((colours >> (colour + 1) & 1) == 0) colour++; time.After(1.55f, () => Hud.ShowLoss(colour, 1f - Game.Left / (float)allSand));
         }
 
         IEnumerator Win(Vector3 burst)
         {
+            Album |= 1 << LevelIndex; if (Application.isPlaying) { PlayerPrefs.SetInt("album", Album); PlayerPrefs.Save(); }
             Sounds.Cue("win_start"); time.After(.4f, () => Sounds.Cue("win_rise")); hold = .1f; Board.BeginWin(burst); float[] hit = SandBoard.Hits; var painting = Game.Level.Picture; float heroX = (float)painting.HeroX, heroY = (float)painting.HeroY, friendX = (float)painting.FriendX, friendY = (float)painting.FriendY;
             time.Run(time.Over(1.1f, t => { winning = Ease.Smooth(t); middle = Mathf.Lerp(PlayMiddle, WinMiddle, winning); }));
             for (int n = 0; n < 3; n++) { int k = n; time.After(hit[n], () => { Sounds.Cue("win_hit_" + k); frame.V += 2.4f + k; Kick(0, -5f - k * 2f); for (int s = 0; s < 6; s++) grains.Burst(Board.Root.TransformPoint(new Vector3((s - 2.5f) * 1.1f, -SandBoard.High / 2f, -.2f)), 4, SandColour(painting.Beats[k]), 3f, 2f, .09f, .6f, -9f); }); }
@@ -255,7 +258,7 @@ namespace SandTilt
             grains.Burst(hero, 50, Palette.Of(ToyColor.Yellow), 5.5f, 1f, .11f, .9f, -9f); grains.Burst(hero, 25, Palette.Of(ToyColor.Red), 4.5f, 1f, .1f, .8f, -9f);
             time.Run(time.Over(.6f, t => { Board.Life.Ray = 150 * Ease.Out(t); Board.Life.Live = t; }));
             yield return time.Wait(.42f); Sounds.Cue("win_boat"); Board.Life.Friend = 1; friendPop.X = -.9f; grains.Burst(Board.PointOf(friendX, friendY), 18, new Color(.6f, .95f, .93f), 3f, 2.4f, .08f, .6f, -9f);
-            yield return time.Wait(1.1f); Hud.ShowAgain(HasNext ? "next" : "replay");
+            yield return time.Wait(.5f); Hud.ShowDone(); yield return time.Wait(.75f); Hud.ShowWin(LevelIndex, Album, !HasNext);
         }
         Color SandColour(int kind) => Palette.Of((ToyColor)(kind - 1));
         Spring heroPop = new Spring(260, 9), friendPop = new Spring(240, 8);

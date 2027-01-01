@@ -102,6 +102,18 @@ MonoBehaviour:
     m_Localized: "Ch\u01A1i l\u1EA1i"
     m_Metadata:
       m_Items: []
+  - m_Id: 256249135357952
+    m_Localized: "TUY\u1EC6T V\u1EDCI!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 256249202466816
+    m_Localized: "C\xE1t \u0111\xE3 gom"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 256249202466817
+    m_Localized: "\u0110\u1EE7 b\u1ED9 tranh!"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

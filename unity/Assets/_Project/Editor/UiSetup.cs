@@ -13,7 +13,7 @@ namespace SandTilt.EditorTools
     /// </summary>
     public static class UiSetup
     {
-        const string Root = "Assets/_Project/", PanelPath = Root + "Prefabs/UI/PausePanel.prefab", HudPath = Root + "Prefabs/UI/Hud.prefab"; public const string LoadingPath = Root + "Scenes/Loading.unity";
+        const string Root = "Assets/_Project/", PanelPath = Root + "Prefabs/UI/PausePanel.prefab", EndPath = Root + "Prefabs/UI/EndPanel.prefab", HudPath = Root + "Prefabs/UI/Hud.prefab"; public const string LoadingPath = Root + "Scenes/Loading.unity";
         static readonly Color Cream = new Color32(0xff, 0xf4, 0xdc, 255), Ink = new Color32(0x3a, 0x22, 0x5e, 255), Edge = new Color32(0x24, 0x18, 0x40, 255);
         static Font font; static System.Collections.Generic.Dictionary<string, string> say;
 
@@ -29,6 +29,7 @@ namespace SandTilt.EditorTools
             LanguageSetup.Run(); say = LanguageSetup.First(); System.IO.Directory.CreateDirectory(Root + "Prefabs/UI"); font = AssetDatabase.LoadAssetAtPath<Font>(Root + "Fonts/Nunito-Black.ttf");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var panel = MakePanel(); PrefabUtility.SaveAsPrefabAssetAndConnect(panel, PanelPath, InteractionMode.AutomatedAction); Object.DestroyImmediate(panel);
+            var end = MakeEnd(); PrefabUtility.SaveAsPrefabAssetAndConnect(end, EndPath, InteractionMode.AutomatedAction); Object.DestroyImmediate(end);
             var hud = MakeHud(); PrefabUtility.SaveAsPrefabAsset(hud, HudPath); Object.DestroyImmediate(hud);
             MakeLoading(scene);
         }
@@ -82,16 +83,51 @@ namespace SandTilt.EditorTools
             t.Label = Say("Label", holder, words, 23, Color.white, new Vector2(0, -76), new Vector2(120, 36)).GetComponent<Text>(); t.FaceOn = Art("btn_teal"); t.FaceOff = Art("btn_off"); t.IconOn = Art(icon); t.IconOff = Art(icon + "_off"); return t;
         }
 
+        static LetterWord Falling(string name, RectTransform parent, string key, int size, Color color, Color edge)
+        {
+            var w = Rect(name, parent).gameObject.AddComponent<LetterWord>(); w.Key = key; w.Letters = new RectTransform[12];
+            for (int i = 0; i < w.Letters.Length; i++) { var t = Words("Letter " + (i + 1), (RectTransform)w.transform, "", size, color, Vector2.zero, new Vector2(150, 160), true, 6f); foreach (var o in t.GetComponents<Outline>()) o.effectColor = edge; w.Letters[i] = t.rectTransform; }
+            w.gameObject.SetActive(false); return w;
+        }
+
+        // ---- the card after a round
+        static GameObject MakeEnd()
+        {
+            var root = Rect("EndPanel", null); Stretch(root); var p = root.gameObject.AddComponent<EndPanel>();
+            var card = Rect("Card", root); card.sizeDelta = new Vector2(600, 396); p.Card = card; var frame = Picture("Frame", card, "panel", Vector2.zero, Vector2.zero, true); Stretch(frame.rectTransform); frame.raycastTarget = true;
+
+            // Won: the album, with the new picture falling into its place.
+            var win = Rect("Win page", card); win.sizeDelta = card.sizeDelta; p.WinPage = win.gameObject; int n = Level.All.Length; p.Frames = new RectTransform[n]; p.Pictures = new GameObject[n]; p.Unknown = new GameObject[n];
+            var light = Rect("Light", win); light.sizeDelta = new Vector2(538, 336); light.gameObject.AddComponent<RectMask2D>(); p.Rays = Picture("Sunbeams", light, "rays", Vector2.zero, new Vector2(330, 330)).rectTransform; p.Rays.GetComponent<Image>().color = new Color(1f, .9f, .55f, .55f);
+            for (int i = 0; i < n; i++)
+            {
+                var edge = Picture("Frame " + (i + 1), win, null, new Vector2((i - (n - 1) / 2f) * 168f, 56), new Vector2(150, 114)); edge.color = Cream; p.Frames[i] = edge.rectTransform;
+                var empty = Picture("Unknown", edge.rectTransform, null, Vector2.zero, new Vector2(140, 105)); empty.color = new Color32(0x24, 0x4c, 0x78, 255); p.Unknown[i] = empty.gameObject; Words("Mark", empty.rectTransform, "?", 54, new Color(1f, 1f, 1f, .4f), new Vector2(0, 3), new Vector2(80, 80));
+                p.Pictures[i] = Picture("Picture", edge.rectTransform, "level_" + (i + 1), Vector2.zero, new Vector2(140, 105)).gameObject;
+            }
+            var plate = Picture("Title plate", win, "plate", new Vector2(0, 166), new Vector2(380, 84), true); p.Title = Say("Title", plate.rectTransform, "name1", 36, Color.white, new Vector2(0, 5), new Vector2(360, 60), true);
+
+            // Lost: a sad bucket sits on the edge of the card.
+            var lose = Rect("Lose page", card); lose.sizeDelta = card.sizeDelta; p.LosePage = lose.gameObject;
+            p.Face = Picture("Sad bucket", lose, "bucket_teal_sad", Vector2.zero, new Vector2(230, 230)).rectTransform; p.Face.pivot = new Vector2(.5f, .18f); p.Face.anchoredPosition = new Vector2(0, 168);
+            p.SadFaces = new Sprite[4]; for (int i = 0; i < 4; i++) p.SadFaces[i] = Art("bucket_" + ((ToyColor)i).ToString().ToLower() + "_sad");
+            var label = Say("Label", lose, "cleared", 34, Color.white, new Vector2(-70, 86), new Vector2(320, 50)); label.GetComponent<Text>().alignment = TextAnchor.MiddleLeft; p.Share = Words("Share", lose, "0%", 44, new Color32(0xff, 0xd2, 0x4d, 255), new Vector2(150, 88), new Vector2(160, 60)); p.Share.alignment = TextAnchor.MiddleRight;
+            Picture("Bar", lose, "bar", new Vector2(0, 30), new Vector2(476, 50), true); var hole = Picture("Bar hole", lose, "bar_mask", new Vector2(0, 30), new Vector2(460, 34), true); hole.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            p.Bar = Picture("Sand", hole.rectTransform, "bar_sand", Vector2.zero, new Vector2(460, 34)); p.Bar.type = Image.Type.Filled; p.Bar.fillMethod = Image.FillMethod.Horizontal; p.Bar.fillAmount = 0f;
+
+            p.BigPlace = Rect("Big button", card); p.BigPlace.anchoredPosition = new Vector2(62, -92); p.Big = Key("Key", p.BigPlace, "btn_orange", "next", 42, Color.white, Vector2.zero, new Vector2(352, 116), "ic_play"); p.BigWords = p.Big.transform.Find("Label").GetComponent<LocalText>(); p.BigIcon = p.Big.transform.Find("Icon").GetComponent<Image>();
+            p.SmallPlace = Rect("Small button", card); p.SmallPlace.anchoredPosition = new Vector2(-184, -92); p.Small = Key("Key", p.SmallPlace, "btn_cream", null, 0, Ink, Vector2.zero, new Vector2(116, 116), "ic_restart"); p.SmallIcon = p.Small.transform.Find("Icon").GetComponent<Image>();
+            p.NextIcon = Art("ic_play"); p.RepeatIcon = Art("ic_restart"); p.LevelsIcon = Art("ic_tray"); lose.gameObject.SetActive(false); return root.gameObject;
+        }
+
         // ---- the screen during a round
         static GameObject MakeHud()
         {
             var root = CanvasRoot("Hud", out var canvas); var h = root.gameObject.AddComponent<Hud>(); h.Canvas = canvas;
             h.Numbers = new Text[Game.Slots]; for (int i = 0; i < Game.Slots; i++) h.Numbers[i] = Words("Percent " + (i + 1), root, "", 25, Color.white, Vector2.zero, new Vector2(110, 40), true);
             h.LevelName = Say("Level", root, "level", 31, Ink, Vector2.zero, new Vector2(200, 50));
-            // The big word after a loss falls in letter by letter, so every letter is its own part. Hud fills them in.
-            h.Stuck = Rect("Stuck", root); h.StuckLetters = new RectTransform[12];
-            for (int i = 0; i < h.StuckLetters.Length; i++) { var t = Words("Letter " + (i + 1), h.Stuck, "", 94, new Color32(0xff, 0xe6, 0xd6, 255), Vector2.zero, new Vector2(150, 160), true, 6f); t.GetComponent<Outline>().effectColor = new Color32(0x5a, 0x14, 0x20, 255); h.StuckLetters[i] = t.rectTransform; }
-            h.Stuck.gameObject.SetActive(false);
+            // The big word after a loss falls in letter by letter, so every letter is its own part. LetterWord fills them in.
+            h.Stuck = Falling("Stuck", root, "stuck", 94, new Color32(0xff, 0xe6, 0xd6, 255), new Color32(0x5a, 0x14, 0x20, 255)); h.Done = Falling("Done", root, "done", 82, new Color32(0xff, 0xd2, 0x4d, 255), Edge);
 
             var safe = Rect("Safe area", root); Stretch(safe); safe.gameObject.AddComponent<SafeArea>();
             // Start again on the left, pause on the right.
@@ -101,8 +137,7 @@ namespace SandTilt.EditorTools
                 var i = (RectTransform)t.Find("Icon"); i.anchoredPosition = new Vector2(0, 3); i.sizeDelta = new Vector2(40, 40); return b;
             }
             h.Pause = Corner("Pause", "ic_pause", 1f); h.Retry = Corner("Retry", "ic_restart", -1f);
-            var again = Rect("Again", safe); again.anchorMin = again.anchorMax = new Vector2(.5f, 0); again.anchoredPosition = new Vector2(0, 190); h.Again = Key("Key", again, "btn_orange", "again", 42, Color.white, Vector2.zero, new Vector2(330, 116), "ic_restart"); h.Again.gameObject.SetActive(false);
-            h.AgainWords = h.Again.transform.Find("Label").GetComponent<LocalText>(); h.AgainIcon = h.Again.transform.Find("Icon").GetComponent<Image>(); h.RepeatIcon = Art("ic_restart"); h.NextIcon = Art("ic_play");
+            var end = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(EndPath), safe); Stretch((RectTransform)end.transform); h.End = end.GetComponent<EndPanel>();
             var panel = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PanelPath), root); Stretch((RectTransform)panel.transform); h.Panel = panel.GetComponent<PausePanel>(); return root.gameObject;
         }
 

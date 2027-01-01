@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Localization
   m_EditorClassIdentifier: 
   m_StartupSelectors:
-  - rid: 6732945934934081546
-  - rid: 6732945934934081547
+  - rid: 4694823424098566144
+  - rid: 4694823424098566145
   m_AvailableLocales:
     rid: 6732945933539213315
   m_AssetDatabase:
@@ -32,6 +32,15 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
+    - rid: 4694823424098566144
+      type: {class: PlayerPrefLocaleSelector, ns: UnityEngine.Localization.Settings, asm: Unity.Localization}
+      data:
+        m_PlayerPreferenceKey: language
+    - rid: 4694823424098566145
+      type: {class: SpecificLocaleSelector, ns: UnityEngine.Localization.Settings, asm: Unity.Localization}
+      data:
+        m_LocaleId:
+          m_Code: en
     - rid: 6732945933539213315
       type: {class: LocalesProvider, ns: UnityEngine.Localization.Settings, asm: Unity.Localization}
       data: 
@@ -192,12 +201,3 @@ MonoBehaviour:
         - default
         - d
         - 
-    - rid: 6732945934934081546
-      type: {class: PlayerPrefLocaleSelector, ns: UnityEngine.Localization.Settings, asm: Unity.Localization}
-      data:
-        m_PlayerPreferenceKey: language
-    - rid: 6732945934934081547
-      type: {class: SpecificLocaleSelector, ns: UnityEngine.Localization.Settings, asm: Unity.Localization}
-      data:
-        m_LocaleId:
-          m_Code: en

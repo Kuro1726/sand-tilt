@@ -19,14 +19,14 @@ namespace SandTilt.EditorTools
             cam.targetTexture = rt; cam.aspect = 1f; cam.backgroundColor = Color.clear; cam.GetUniversalAdditionalCameraData().renderPostProcessing = false;
             cam.transform.rotation = Quaternion.Euler(34f, 0, 0); cam.transform.position = new Vector3(0, .5f, 0) - cam.transform.forward * 40f; cam.fieldOfView = 2.75f;
             foreach (ToyColor color in System.Enum.GetValues(typeof(ToyColor)))
-                foreach (bool awake in new[] { false, true })
+                foreach (string mood in new[] { "asleep", "awake", "sad" })
                 {
-                    var b = Bucket.Create(null, color, palette, 0f); b.Scale = 1f; b.Turn = awake ? 0f : 1f; b.Fill = awake ? .9f : 0f; b.Mood = awake ? 1f : 0f; b.LookAt = cam.transform.position;
+                    bool awake = mood != "asleep"; var b = Bucket.Create(null, color, palette, 0f); b.Scale = 1f; b.Turn = awake ? 0f : 1f; b.Fill = mood == "awake" ? .9f : 0f; b.Mood = mood == "awake" ? 1f : mood == "sad" ? -1f : 0f; b.LookAt = cam.transform.position;
                     for (int i = 0; i < 90; i++) b.Tick(1f / 60f);
                     cam.Render(); RenderTexture.active = rt; var t = new Texture2D(Size, Size, TextureFormat.RGBA32, false); t.ReadPixels(new Rect(0, 0, Size, Size), 0, 0); var c = t.GetPixels();
                     // Edge pixels were mixed with the empty background: divide that out, or they get a dark rim.
                     for (int i = 0; i < c.Length; i++) if (c[i].a > 0f) { float a = c[i].a; var l = c[i].linear; c[i] = new Color(Mathf.Min(1, l.r / a), Mathf.Min(1, l.g / a), Mathf.Min(1, l.b / a), a).gamma; c[i].a = a; }
-                    t.SetPixels(c); File.WriteAllBytes(Folder + "bucket_" + color.ToString().ToLower() + (awake ? "_awake" : "_asleep") + ".png", t.EncodeToPNG()); RenderTexture.active = null; Object.DestroyImmediate(t); Object.DestroyImmediate(b.gameObject);
+                    t.SetPixels(c); File.WriteAllBytes(Folder + "bucket_" + color.ToString().ToLower() + "_" + mood + ".png", t.EncodeToPNG()); RenderTexture.active = null; Object.DestroyImmediate(t); Object.DestroyImmediate(b.gameObject);
                 }
             cam.targetTexture = null; AssetDatabase.Refresh(); Debug.Log("SHOTS DONE");
         }

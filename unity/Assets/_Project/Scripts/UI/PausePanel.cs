@@ -16,12 +16,12 @@ namespace SandTilt
         public bool Open { get; private set; }
         /// <summary>The game waits a moment longer than the window, so the player sees the board before it moves.</summary>
         public bool Holding => Open || shown > 0f;
-        float shown, clock, page; Action after;
+        float shown, clock, page; Action after; bool levelsOnly;
 
         public void Bind(Sounds sounds, Action restart, Action<int> choose, Action language)
         {
             void Press(Button b, Action act) => b.onClick.AddListener(() => { if (!Open) return; sounds.Cue("tap"); act(); });
-            Press(Resume, () => Close()); Press(Restart, () => Close(restart)); Press(Levels, () => Turn(true)); Press(Back, () => Turn(false)); Press(Tongue, language);
+            Press(Resume, () => Close()); Press(Restart, () => Close(restart)); Press(Levels, () => Turn(true)); Press(Back, StepBack); Press(Tongue, language);
             for (int i = 0; i < LevelChoices.Length; i++) { int n = i; Press(LevelChoices[i], () => Close(() => choose(n))); }
             Sound.Bind(sounds.SoundOn, on => { sounds.SetSound(on); sounds.Cue("tap"); }); Music.Bind(sounds.MusicOn, on => { sounds.SetMusic(on); sounds.Cue("tap"); }); Buzz.Bind(sounds.Haptics.On, on => { sounds.SetBuzz(on); sounds.Cue("tap"); });
             gameObject.SetActive(false);
@@ -29,10 +29,12 @@ namespace SandTilt
 
         public void Mark(int level) { for (int i = 0; i < LevelChoices.Length; i++) LevelChoices[i].image.sprite = i == level ? Chosen : Plain; }
 
-        public void Show() { if (Open) return; Open = true; after = null; clock = 0f; gameObject.SetActive(true); Turn(false); Tick(0f); }
+        public void Show() { if (Open) return; Open = true; after = null; levelsOnly = false; clock = 0f; gameObject.SetActive(true); Turn(false); Tick(0f); }
+        /// <summary>Only the level page, opened from the card after a round: Back returns to that card.</summary>
+        public void ShowLevels() { if (Open) return; Show(); levelsOnly = true; Turn(true); }
         public void Close(Action then = null) { Open = false; after = then; }
         /// <summary>The Back key of the phone: from the level page to the first page, then back to the game.</summary>
-        public void StepBack() { if (LevelPage.activeSelf) Turn(false); else Close(); }
+        public void StepBack() { if (LevelPage.activeSelf && !levelsOnly) Turn(false); else Close(); }
         public void Turn(bool levels) { MainPage.SetActive(!levels); LevelPage.SetActive(levels); Title.Refresh(levels ? "levels" : "paused"); page = 0f; }
 
         public void Tick(float dt)

@@ -20,3 +20,6 @@ replay,Play again,Chơi lại,After winning the last level
 stuck,STUCK!,KẸT RỒI!,Falls in letter by letter after a loss (at most 12 letters)
 loading,LOADING,ĐANG TẢI,Loading screen
 fps,{0} fps,{0} hình/giây,Small line under the pause window
+done,WELL DONE!,TUYỆT VỜI!,Falls in letter by letter after a win (at most 12 letters)
+cleared,Sand cleared,Cát đã gom,Card after a loss
+album,Album complete!,Đủ bộ tranh!,Card after the last picture is won
