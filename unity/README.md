@@ -17,10 +17,11 @@ Game xếp xô hứng cát, 3D, cho Android. Unity 2022.3.62f3, URP 14. Có ba m
 | `Scripts/GameView.cs` | Nghe luật báo gì rồi diễn: xô lật, trượt, nhảy, nổ, thắng, thua |
 | `Scripts/SandBoard.cs` | Khung tranh: cát đang rơi và bức tranh sống lúc thắng |
 | `Prefabs/Toys/` | Xô (một gốc, bốn bản màu), bàn chơi, khung tranh, tường, băng, ổ khoá, chìa |
-| `Art/Models/` | 54 file mô hình các prefab trên dùng |
+| `Art/Models/` | 51 file mô hình các prefab trên dùng |
 | `Editor/ModelBaker.cs`, `Scripts/ToyMesh.cs` | Xưởng nặn mô hình: đổi số đo rồi chạy **Sand Tilt > Rebuild models**, file cũ được ghi đè nên cảnh không mất liên kết. Chỉnh tay trong prefab sẽ bị ghi đè |
 | `Scripts/Bucket.cs`, `IceBlock.cs`, `Padlock.cs`, `Table.cs` | Cách các prefab đó cử động. Chỉ miệng xô, hạt cát và cát xoáy lúc thắng là hình tính lúc chơi |
-| `Scripts/UI/Hud.cs` | Nút, số màn, số phần trăm, chữ thua |
+| `Scripts/UI/Hud.cs` | Nút, số màn, số phần trăm |
+| `Scripts/UI/EndPanel.cs`, `LetterWord.cs` | Bảng sau khi thắng hoặc thua; chữ lớn rơi từng cái |
 | `Languages/words.csv` | Mọi chữ trong game, mỗi cột một ngôn ngữ. Sửa ở đây rồi chạy **Sand Tilt > Update words from the file**; đừng sửa tay các bảng bên cạnh |
 | `Languages/sheet-link.txt`, `Editor/WordSheet.cs` | Tạo file `sheet-link.txt` (không nằm trong repo), dán link Google Sheet vào (cùng các cột như `words.csv`, chia sẻ "ai có link đều xem được") rồi bấm **Sand Tilt > Pull words from Google Sheet**. Đóng APK cũng tự kéo. Sheet có lỗi thì giữ chữ cũ và báo lỗi. Có link thì chỉ sửa trên Sheet, vì lần kéo sau ghi đè file |
 | `Scripts/UI/Language.cs`, `LocalText.cs` | Đổi ngôn ngữ và nhớ lựa chọn; chữ tự đổi theo |
