@@ -50,7 +50,8 @@ namespace SandTilt.Tests
         {
             foreach (var level in Level.All)
             {
-                var g = new Game(level); while (g.State == GameState.Play && g.Tick < 60 * 180) { if (g.Tick % 45 == 0) { var b = CarefulPlayer.Choose(g); if (b != null) g.Tap(b); } g.Step(); g.Events.Clear(); }
+                // This player waits for every grain in reach, so a round may take a little over three minutes.
+                var g = new Game(level); while (g.State == GameState.Play && g.Tick < 60 * 240) { if (g.Tick % 45 == 0) { var b = CarefulPlayer.Choose(g); if (b != null) g.Tap(b); } g.Step(); g.Events.Clear(); }
                 Assert.AreEqual(GameState.Win, g.State, level.Name);
             }
         }
@@ -60,7 +61,7 @@ namespace SandTilt.Tests
         {
             foreach (var level in Level.All)
             {
-                var g = new Game(level); Assert.AreEqual(5, g.Rows, level.Name); foreach (var i in level.Ice) Assert.IsNotNull(g.At(i.Column, i.Row), level.Name + " ice");
+                var g = new Game(level); Assert.AreEqual(5, level.Map.Split('/').Length, level.Name + ": the tray has five rows, filled up with walls"); foreach (var i in level.Ice) Assert.IsNotNull(g.At(i.Column, i.Row), level.Name + " ice");
                 if (level.Lock is Cell k) { Assert.IsNotNull(g.At(k.Column, k.Row), level.Name + " lock"); Assert.IsNotNull(g.At(level.Key.Value.Column, level.Key.Value.Row), level.Name + " key"); }
             }
         }

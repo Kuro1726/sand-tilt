@@ -3,6 +3,7 @@ using System.IO;
 using SandTilt.Rules;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SandTilt.EditorTools
 {
@@ -259,7 +260,7 @@ namespace SandTilt.EditorTools
 
             var belt = table.Belt = Node("Belt", set, new Vector3(0, 0, BeltZ));
             table.Warning = Slab("Warning", belt, new Vector3(0, -.05f, 0), new Vector3(7.6f, .34f, BeltDeep + .26f), .2f, .08f, p.Warning, false).GetComponent<Renderer>();
-            Slab("Belt body", belt, new Vector3(0, -.3f, 0), new Vector3(7.4f, BeltTop + .28f, BeltDeep), .1f, .07f, p.Belt); var pads = table.Pads = new Transform[25]; var seats = table.Seats = new Transform[Game.Slots]; table.Lights = new Renderer[Game.Slots];
+            Slab("Belt body", belt, new Vector3(0, -.3f, 0), new Vector3(7.4f, BeltTop + .28f, BeltDeep), .1f, .07f, p.Belt); var pads = table.Pads = new Transform[25]; var seats = table.Seats = new Transform[Game.Slots];
             for (int i = 0; i < pads.Length; i++) pads[i] = Slab("Pad", belt, Vector3.zero, new Vector3(PadStep - .025f, .03f, BeltDeep - .16f), .03f, .012f, p.BeltPad, false);
             // A round seat for every place on the belt, so a free place can be seen before a bucket is sent.
             for (int i = 0; i < seats.Length; i++)
@@ -273,9 +274,10 @@ namespace SandTilt.EditorTools
                 Slab("Tunnel mouth", set, new Vector3(s * (TunnelX - .01f), BeltTop - .02f, BeltZ - .02f), new Vector3(.06f, .94f, BeltDeep), .03f, .02f, p.Belt, false);
             }
 
-            // One lamp for every place on the belt, lit in the colour of its bucket.
-            var lamps = table.Lamps = Node("Lamps", set, new Vector3(0, -.1f, 4.28f)); Slab("Lamp bar", lamps, Vector3.zero, new Vector3(2.5f, .16f, .52f), .24f, .06f, p.Lamp);
-            for (int i = 0; i < Game.Slots; i++) { var spot = Part("Lamp", lamps, ball, p.Belt, new Vector3((i - 2) * .44f, .15f, 0), false); spot.localScale = new Vector3(.155f, .09f, .155f); table.Lights[i] = spot.GetComponent<Renderer>(); }
+            // How many places are taken. Only a number: lamps in the colours of the buckets told the player what hides in the tunnel.
+            var sign = table.Sign = Node("Belt count", set, new Vector3(0, -.1f, 4.28f)); Slab("Lamp bar", sign, Vector3.zero, new Vector3(1.6f, .16f, .7f), .33f, .06f, p.Lamp);
+            var face = new GameObject("Count", typeof(Canvas)).GetComponent<Canvas>(); face.renderMode = RenderMode.WorldSpace; var flat = (RectTransform)face.transform; flat.SetParent(sign, false); flat.sizeDelta = new Vector2(200, 80); flat.localScale = Vector3.one * .01f; flat.localPosition = new Vector3(0, .18f, 0); flat.localRotation = Quaternion.Euler(90f, 0, 0);
+            var count = table.Count = new GameObject("Number", typeof(Text)).GetComponent<Text>(); count.rectTransform.SetParent(flat, false); count.rectTransform.sizeDelta = new Vector2(400, 200); count.rectTransform.localScale = Vector3.one * .5f; count.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Project/Fonts/Nunito-Black.ttf"); count.fontSize = 104; count.alignment = TextAnchor.MiddleCenter; count.text = "0/" + Game.Slots; count.color = Color.white; count.raycastTarget = false;
 
             return table;
         }

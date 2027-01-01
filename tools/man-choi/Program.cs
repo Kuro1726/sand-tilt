@@ -9,6 +9,9 @@ using SandTilt.Rules;
 //   dotnet run -c Release -- tune 1 100,100,100,100,100 60 "YYTYY/##R##/TTTTT"   level 1: move buckets for 60 s until the five bots win this often
 //   dotnet run -c Release -- pictures out.ppm      every picture: still, and alive after a win
 //   dotnet run -c Release -- play 200              five bots play every level 200 times
+//   dotnet run -c Release -- slips 200             players that plan ahead but slip now and then, closest to people
+//   dotnet run -c Release -- try 2 40 "TTY/#T#@112"     level 2 with other trays; @112 is ice in column 1, row 1, for 2 buckets. Prints wins of the five bots, seconds at a full belt, seconds of a careful round
+//   dotnet run -c Release -- slow 3                rounds of an even-paced careful player that are lost or take over three minutes
 //   dotnet run -c Release -- patterns              players that tap by a fixed rule, without looking
 //   dotnet run -c Release -- waits 40              how long buckets wait for their last grains
 //   dotnet run -c Release -- scan 3 40 60          level 3: 40 rounds for seeds 1 to 60; add 400,500 to try bucket sizes
@@ -20,9 +23,12 @@ static class Program
     {
         if (a[0] == "pictures") Pictures(a[1]);
         else if (a[0] == "play") for (int i = 0; i < Level.All.Length; i++) Console.WriteLine($"{i + 1} {Report(Level.All[i], int.Parse(a[1]))}");
+        else if (a[0] == "slips") foreach (var l in Level.All) Console.WriteLine($"{l.Name}: {Slips(l, int.Parse(a[1]))}");
         else if (a[0] == "patterns") Patterns();
         else if (a[0] == "waits") Waits(int.Parse(a[1]));
         else if (a[0] == "tune") Tune(Level.All[int.Parse(a[1]) - 1], a[2].Split(',').Select(int.Parse).ToArray(), int.Parse(a[3]), a[4], a.Length > 5 ? int.Parse(a[5]) : 1);
+        else if (a[0] == "try") foreach (var s in a.Skip(3)) { var l = Level.All[int.Parse(a[1]) - 1]; var p = s.Split('@'); l.Map = p[0]; l.Ice = p.Skip(1).Select(i => new Cell(i[0] - '0', i[1] - '0', i[2] - '0')).ToArray(); Console.WriteLine($"{s}\n   {string.Join(" ", Wins(l, int.Parse(a[2])).Select(x => x.ToString("0")))} | {Slips(l, int.Parse(a[2]))}"); }
+        else if (a[0] == "slow") Slow(Level.All[int.Parse(a[1]) - 1]);
         else if (a[0] == "scan") Scan(Level.All[int.Parse(a[1]) - 1], int.Parse(a[2]), int.Parse(a[3]), a.Length > 4 ? a[4].Split(',').Select(int.Parse).ToArray() : null);
     }
 
@@ -58,6 +64,39 @@ static class Program
             }
             Console.WriteLine($"{l.Name}: {won.Count} of {n}  {string.Join(' ', won.Take(20))}");
         }
+    }
+
+    // A person sees what to do and sometimes takes the wrong bucket anyway. What matters is how well a level forgives that, and how many buckets there are to choose from.
+    static readonly int[] SlipShares = { 10, 20, 30, 45, 60 };
+    static (bool win, double choices, double tight) Slip(Level l, int share, int seed)
+    {
+        var g = new Game(l); var r = new Random(seed * 31 + share); double next = 30, sum = 0; int n = 0, tight = 0;
+        while (g.State == GameState.Play && g.Tick < 60 * 300)
+        {
+            if (g.Tick >= next)
+            {
+                var c = g.Choices(); if (c.Count > 0 && g.InTray().Count() > 5) { n++; sum += c.Count; if (c.Count < 3) tight++; }
+                var b = CarefulPlayer.Choose(g); if (b != null && r.Next(100) < share) b = Any(c, r); if (b != null) g.Tap(b); next = g.Tick + 42 * (.6 + r.NextDouble() * .8);
+            }
+            g.Step(); g.Events.Clear();
+        }
+        return (g.State == GameState.Win, sum / Math.Max(1, n), tight / (double)Math.Max(1, n));
+    }
+    static string Slips(Level l, int rounds)
+    {
+        var all = SlipShares.Select(s => ParallelEnumerable.Range(0, rounds).Select(i => Slip(l, s, i)).ToList()).ToList();
+        return string.Join("  ", SlipShares.Zip(all, (s, o) => $"{s}%: {o.Count(x => x.win) * 100.0 / rounds:0}")) + $"  | choices {all[1].Average(x => x.choices):0.0}, fewer than three {100 * all[1].Average(x => x.tight):0}% of the time";
+    }
+
+    // Plans ahead and taps at an even pace, 20 to 90 ticks apart. A round that never ends would be a fault in the rules or in the tray.
+    static void Slow(Level l)
+    {
+        foreach (var r in Enumerable.Range(0, 71).AsParallel().AsOrdered().Select(i =>
+        {
+            int gap = 20 + i; var g = new Game(l); while (g.State == GameState.Play && g.Tick < 60 * 600) { if (g.Tick % gap == gap - 5) { var b = CarefulPlayer.Choose(g); if (b != null) g.Tap(b); } g.Step(); g.Events.Clear(); }
+            return (gap, g);
+        }).ToList().Where(x => x.g.State != GameState.Win || x.g.Tick > 60 * 180)) Console.WriteLine($"every {r.gap}: {r.g.State} after {r.g.Tick / 60}s, belt {string.Join(" ", r.g.Belt.Select(b => b == null ? "-" : Level.Letters[b.Kind] + (b.Count + "/" + b.Capacity)))}, floor {string.Join(" ", r.g.Floor())}, tray {r.g.InTray().Count()}, can go {string.Join("", r.g.Choices().Select(b => Level.Letters[b.Kind]))}");
+        Console.WriteLine("done");
     }
 
     // How long buckets wait for their last grains (99% and more), in seconds.
@@ -129,11 +168,11 @@ static class Program
         return $"{level.Name} [{new Game(level).Total}]: " + string.Join("  ", o);
     }
 
-    // Swaps and recolours buckets until the bots win as often as wanted. The best tray so far is printed.
+    // Swaps and recolours buckets until the bots win as often as wanted. The best tray so far is printed. A hard level must not be won by always tapping one side, and must punish slips.
     static void Tune(Level l, int[] want, int seconds, string start, int seed)
     {
         double best = 0; var r = new Random(seed); var clock = System.Diagnostics.Stopwatch.StartNew(); l.Map = start; const int Rounds = 30;
-        double Miss(double[] w) { double m = Math.Pow(Math.Max(0, w[^1] - 115), 2) + Math.Pow(Math.Max(0, w[^2] - 15), 2); for (int i = 0; i < Bots.Length; i++) m += Math.Pow(w[i] - want[i], 2) * (i == Bots.Length - 1 ? 4 : i == Bots.Length - 2 ? 2 : 1); if (m < best || best == 0) m += Math.Pow(Sides(l), 2) * 2; return m; }
+        double Miss(double[] w) { double m = Math.Pow(Math.Max(0, w[^1] - 115), 2) + Math.Pow(Math.Max(0, w[^2] - 15), 2); for (int i = 0; i < Bots.Length; i++) m += Math.Pow(w[i] - want[i], 2) * (i == Bots.Length - 1 ? 4 : i == Bots.Length - 2 ? 2 : 1); if (want[1] < 50 && (m < best || best == 0)) m += Math.Pow(Sides(l), 2) * 2 + Math.Pow(Math.Max(0, ParallelEnumerable.Range(0, 40).Count(i => Slip(l, 20, i).win) * 2.5 - 25), 2); return m; }
         var now = Wins(l, Rounds); best = Miss(now); string map = start;
         while (clock.Elapsed.TotalSeconds < seconds && best > 30)
         {
@@ -145,7 +184,7 @@ static class Program
             }
             l.Map = new string(c); var w = Wins(l, Rounds); double miss = Miss(w); if (miss > best) continue; if (miss < best) Console.WriteLine($"{clock.Elapsed.TotalSeconds:0}s mash {w[0]:0} random {w[1]:0} casual {w[2]:0} thinking {w[3]:0} careful {w[4]:0} in {w[^1]:0}s, full {w[^2]:0}s {l.Map}"); best = miss; map = l.Map;
         }
-        l.Map = map; Console.WriteLine(l.Map + $"  always one side {Sides(l):0}%\n" + Report(l, 200, 5000));
+        l.Map = map; Console.WriteLine(l.Map + $"  always one side {Sides(l):0}%\n{Slips(l, 100)}\n" + Report(l, 200, 5000));
     }
 
     static void Scan(Level l, int rounds, int seeds, int[] capacities)

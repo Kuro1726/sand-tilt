@@ -24,8 +24,8 @@ Three levels, each with its own picture. The first forgives almost any tap, the 
   | Level | Taps at random | Taps a matching colour | Also keeps a place free | Plans ahead |
   |---|---:|---:|---:|---:|
   | 1 Coral Reef | 99% | 99% | 100% | 100% |
-  | 2 Setting Sail | 47% | 71% | 69% | 100% |
-  | 3 Sand Castle | 0% | 0% | 2% | 100% |
+  | 2 Setting Sail | 58% | 75% | 70% | 100% |
+  | 3 Sand Castle | 1% | 1% | 0% | 100% |
 
 - **Pictures are code.** Each one is a function from a point to a paint. The same function gives the sand, the finished picture, its movement after a win and the thumbnail in the menu.
 - **Game feel.** Springs, squash and stretch, short freezes, directional camera kicks, slow motion on the last grain, haptics of different strengths, and a win in which the sand swirls back into a moving picture.

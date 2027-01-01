@@ -35,8 +35,8 @@ namespace SandTilt.Rules
         public static readonly Level[] All =
         {
             new Level { Name = "Coral Reef", Picture = new Reef(), Map = "TTRYT/##Y##/TTYT#/##T##/TTRT#" },
-            new Level { Name = "Setting Sail", Map = "TTYPT/##T##/YPRTT/#R###/PRYRP", Ice = new[] { new Cell(2, 1, 3), new Cell(1, 3, 5) } },
-            new Level { Name = "Sand Castle", Picture = new SandCastle(), Map = "TYYTT/T#P#P/YRTYP/PRRPP/RYRRP", Ice = new[] { new Cell(0, 1, 3) }, Lock = new Cell(2, 1), Key = new Cell(4, 2) },
+            new Level { Name = "Setting Sail", Map = "TTTTY/#T#T#/YRTPY/PR#RR/#####", Ice = new[] { new Cell(3, 1, 2) } },
+            new Level { Name = "Sand Castle", Picture = new SandCastle(), Map = "TTPTT/#P#Y#/YRYPP/YR#YP/RRRPT", Ice = new[] { new Cell(3, 1, 3) }, Lock = new Cell(1, 1), Key = new Cell(4, 2) },
         };
 
         /// <summary>One tray for every kind of obstacle. The tests replay them against the web prototype.</summary>
