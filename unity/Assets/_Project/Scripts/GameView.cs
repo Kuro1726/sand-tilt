@@ -73,7 +73,7 @@ namespace SandTilt
             table = Props.Place(p.Table, set); pads = table.Pads; seats = table.Seats;
             grains = new GameObject("Grains", typeof(SandGrains)) { hideFlags = HideFlags.DontSave }.GetComponent<SandGrains>(); grains.transform.SetParent(set, false); grains.GetComponent<MeshRenderer>().sharedMaterial = p.Grains;
             Board = new SandBoard(set, p); Board.Root.localRotation = ToCamera;
-            Sounds = new Sounds(transform, Bank, Application.isPlaying); grains.Bounced = Sounds.Plink;
+            Sounds = new Sounds(transform, Bank, Application.isPlaying);
             Hud = Instantiate(HudPrefab, transform); Hud.gameObject.hideFlags = HideFlags.DontSave; Hud.Bind(View, Sounds, () => Begin(true), Onward, GoTo);
             waiting = LoadingScreen.Covering; Begin(false);
         }
@@ -221,21 +221,22 @@ namespace SandTilt
         {
             Vector3 from = Board.Root.TransformPoint(new Vector3(ColumnX(e.X), -SandBoard.High / 2f - .2f, 0f)); grains.Pour(from, v.Look, Palette.Of(v.Look.Color), null, e.Last ? .17f : .078f);
             if (e.Last) { slowTo = .2f; slowAt = v.Look.Position; Sounds.Muffled = true; Sounds.Cue("last_grain"); }
-            int s = (int)(e.Pail.Share * 10); Sounds.Grain((float)e.Pail.Share, s > v.Step ? s : 0); if (s > v.Step) { v.Step = s; Hop(v, 1f + .14f * s, .8f + .08f * s); v.Look.Swing.V += 1.5f; }
+            int s = (int)(e.Pail.Share * 10); Sounds.Grain((float)e.Pail.Share); if (s > v.Step) { v.Step = s; Hop(v, 1f + .14f * s, .8f + .08f * s); v.Look.Swing.V += 1.5f; }
         }
 
         IEnumerator Finish(Piece v, GameEvent e)
         {
             var look = v.Look; leaving.Add(v); Vector3 at = look.Position; look.Mood = 1.2f; v.Shown = 1f; look.Fill = 1f; if (v.Key != null) time.Run(FlyKey(v));
             if (e.Last) { yield return time.Wait(.34f); slowTo = slow = 1f; hold = .13f; Sounds.Muffled = false; Sounds.Cue("last_full"); look.Glow = 1f; Hop(v, 0f, 4.5f); Kick(0, -8f); yield return time.Wait(.1f); }
-            Sounds.Cue("rise"); yield return time.Over(.13f, t => { look.Scale = BeltScale * (1f + .16f * Ease.Out(t)); look.Glow = t; }); yield return time.Over(.06f, t => look.Lid = Mathf.Max(.01f, Ease.In(t)));
-            Sounds.Cue("lid"); look.Lid = 1f; look.Squash.V += 11f; sag.V -= 2f; Kick(0, -7f); hold = Mathf.Max(hold, e.Last ? .07f : .04f);
+            Sounds.Cue("rise"); yield return time.Over(.13f, t => { look.Scale = BeltScale * (1f + .16f * Ease.Out(t)); look.Glow = t; }); yield return time.Over(.06f, t => { look.Lid = Mathf.Max(.01f, Ease.In(t)); look.Fill = 1f - .15f * t; }); // the lid presses the heap down
+            Sounds.Cue("lid"); look.Lid = 1f; look.Squash.V += e.Last ? 11f : 6f; if (e.Last) { sag.V -= 2f; Kick(0, -7f); hold = Mathf.Max(hold, .07f); }
             yield return time.Wait(.04f);
-            yield return time.Over(.25f, t => { look.Position = at + ToCamera * new Vector3(0, 1.15f, -.9f) * Ease.Out(t); look.Spin = Ease.In(t); look.Scale = BeltScale * 1.16f * (1f - .2f * t); look.Glow = 1f - .5f * t; });
-            Vector3 pop = look.Position + Vector3.up * .4f; look.Scale = 0f; leaving.Remove(v); sag.V += 1.3f; Kick(0, 9f); zoom.V += e.Last ? 1.2f : .35f;
+            // It happens twenty times a round, so it stays gentle: the bucket floats up, shrinks to a dot and is gone. Only the last one goes off with a bang.
+            yield return time.Over(e.Last ? .25f : .32f, t => { look.Position = at + ToCamera * new Vector3(0, e.Last ? 1.15f : .8f, -.9f) * Ease.Out(t); look.Spin = Ease.In(t); look.Scale = BeltScale * 1.16f * (e.Last ? 1f - .2f * t : 1f - .88f * Ease.In(t)); look.Glow = 1f - .5f * t; });
+            Vector3 pop = look.Position + Vector3.up * (e.Last ? .4f : .1f); look.Scale = 0f; leaving.Remove(v); if (e.Last) { sag.V += 1.3f; Kick(0, 9f); zoom.V += 1.2f; }
             // Now and then a bucket bursts into gold. The longer it has been, the likelier it gets.
-            luck += .07f; bool gold = !e.Last && Random.value < luck; if (gold) { luck = 0f; Kick(0, 5f); zoom.V += .3f; } Sounds.Cue(gold ? "burst_gold" : "burst");
-            grains.Burst(pop, e.Last ? 60 : gold ? 230 : 130, gold ? new Color(1f, .8f, .3f) : Palette.Of(look.Color), gold ? 6.5f : 5f, 2f, .1f, 1.1f, BeltTop); if (e.Last) time.Run(Win(pop));
+            luck += .07f; bool gold = !e.Last && Random.value < luck; if (gold) { luck = 0f; zoom.V += .3f; } Sounds.Cue(e.Last ? "burst_last" : gold ? "burst_gold" : "burst");
+            grains.Burst(pop, e.Last ? 60 : gold ? 90 : 34, gold ? new Color(1f, .8f, .3f) : Palette.Of(look.Color), e.Last ? 5f : gold ? 4.2f : 2.6f, e.Last ? 2f : 1.2f, e.Last ? .1f : .07f, e.Last ? 1.1f : .8f, BeltTop); if (e.Last) time.Run(Win(pop));
         }
 
         void Crack(Piece v, int left)

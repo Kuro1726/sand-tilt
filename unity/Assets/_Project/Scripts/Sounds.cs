@@ -11,7 +11,7 @@ namespace SandTilt
         {
             ["start_land"] = new[] { 18, 130, 0 }, ["tap"] = new[] { 12, 95, 0 }, ["belt_full"] = new[] { 16, 130, 42, 16, 130, 0 },
             ["refuse_path"] = new[] { 14, 110, 0 }, ["refuse_ice"] = new[] { 14, 110, 0 }, ["refuse_lock"] = new[] { 14, 110, 0 }, ["wall"] = new[] { 10, 80, 0 }, ["land"] = new[] { 22, 175, 0 }, ["heart"] = new[] { 12, 90, 0 },
-            ["lid"] = new[] { 28, 205, 0 }, ["burst"] = new[] { 26, 215, 0 }, ["burst_gold"] = new[] { 34, 255, 0 }, ["plink"] = new[] { 8, 26, 0 }, ["crack"] = new[] { 10, 90, 0 }, ["crack_last"] = new[] { 24, 190, 0 }, ["unlock"] = new[] { 18, 180, 0 },
+            ["lid"] = new[] { 10, 85, 0 }, ["burst"] = new[] { 14, 110, 0 }, ["burst_gold"] = new[] { 22, 170, 0 }, ["burst_last"] = new[] { 26, 215, 0 }, ["crack"] = new[] { 10, 90, 0 }, ["crack_last"] = new[] { 24, 190, 0 }, ["unlock"] = new[] { 18, 180, 0 },
             ["last_grain"] = new[] { 14, 90, 0 }, ["last_full"] = new[] { 12, 200, 0 }, ["lose"] = new[] { 90, 255, 30, 220, 255, 70, 120, 210, 0 }, ["win_start"] = new[] { 34, 255, 28, 16, 130, 0 },
             ["win_hit_0"] = new[] { 16, 130, 0 }, ["win_hit_1"] = new[] { 16, 155, 0 }, ["win_hit_2"] = new[] { 16, 180, 0 }, ["win_sun"] = new[] { 34, 255, 30, 18, 140, 0 }, ["win_boat"] = new[] { 12, 120, 0 }, ["poke_boat"] = new[] { 12, 110, 0 }, ["poke"] = new[] { 9, 70, 0 },
         };
@@ -20,10 +20,10 @@ namespace SandTilt
         /// <summary>Slow motion: everything sounds as if under water.</summary>
         public bool Muffled;
         public bool SoundOn { get; private set; } = true; public bool MusicOn { get; private set; } = true;
-        readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(); readonly AudioSource shots, plinks, hiss, tune, busy, alarm, won; readonly AudioSource[] voices = new AudioSource[6]; readonly AudioLowPassFilter muffle; readonly bool live;
+        readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(); readonly AudioSource shots, hiss, tune, busy, alarm, won; readonly AudioSource[] voices = new AudioSource[6]; readonly AudioLowPassFilter muffle; readonly bool live;
         // Semitones of a five-note scale, so any order of buckets sounds right.
         static readonly int[] Steps = { -5, -3, 0, 2, 4 }; int step = 2, voice;
-        float flow, bright, lastPlink, lastNote; bool celebrating;
+        float flow, bright; bool celebrating;
 
         /// <summary>live = false gives a silent copy for photo tests.</summary>
         public Sounds(Transform parent, SoundBank bank, bool live)
@@ -32,7 +32,7 @@ namespace SandTilt
             SoundOn = PlayerPrefs.GetInt("sound", 1) == 1; MusicOn = PlayerPrefs.GetInt("music", 1) == 1; Haptics.On = PlayerPrefs.GetInt("buzz", 1) == 1;
             var o = new GameObject("Sounds") { hideFlags = HideFlags.DontSave }; o.transform.SetParent(parent, false);
             AudioSource Source(string loop) { var s = o.AddComponent<AudioSource>(); s.playOnAwake = false; s.spatialBlend = 0f; if (loop != null) { s.clip = clips[loop]; s.loop = true; s.volume = 0f; } return s; }
-            shots = Source(null); for (int i = 0; i < voices.Length; i++) voices[i] = Source(null); plinks = Source(null); hiss = Source("hiss"); hiss.Play(); tune = Source("music"); busy = Source("music_busy"); alarm = Source("music_alarm"); won = Source("music_win");
+            shots = Source(null); for (int i = 0; i < voices.Length; i++) voices[i] = Source(null); hiss = Source("hiss"); hiss.Play(); tune = Source("music"); busy = Source("music_busy"); alarm = Source("music_alarm"); won = Source("music_win");
             muffle = o.AddComponent<AudioLowPassFilter>(); muffle.cutoffFrequency = 22000f; muffle.enabled = false;
         }
 
@@ -58,18 +58,10 @@ namespace SandTilt
 
         public void Note(int step, float volume = 1f) => Cue("note_" + Mathf.Clamp(step, 0, 9), volume);
 
-        /// <summary>One grain drops into a bucket. The hiss swells with the flow; every tenth of the way up is one note higher.</summary>
-        public void Grain(float share, int newStep)
+        /// <summary>One grain drops into a bucket. Only the hiss is heard: it swells with the flow and gets brighter as the bucket fills.</summary>
+        public void Grain(float share)
         {
             if (!live) return; flow += .05f; bright = Mathf.Max(bright, share); Haptics.Play(8, 24 + Mathf.RoundToInt(50f * share), 0);
-            if (newStep > 0 && Time.unscaledTime - lastNote > .035f) { lastNote = Time.unscaledTime; Note(newStep - 1, (.1f + .01f * newStep) / .18f); }
-        }
-
-        /// <summary>A loose grain hits the belt.</summary>
-        public void Plink()
-        {
-            if (!live || Time.unscaledTime - lastPlink < .05f) return; lastPlink = Time.unscaledTime; Haptics.Play(Pulses["plink"]);
-            if (SoundOn) { plinks.pitch = Random.Range(.63f, 1.37f); plinks.PlayOneShot(clips["plink"], .33f); }
         }
 
         // The three layers start on the same sample, so switching one on is always in time.

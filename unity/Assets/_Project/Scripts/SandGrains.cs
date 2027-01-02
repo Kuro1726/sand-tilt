@@ -19,8 +19,6 @@ namespace SandTilt
         Mesh mesh; Vector3[] verts, normals; Color[] colors;
         static readonly Vector3[] Sides = { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
 
-        /// <summary>Called when a loose grain hits its floor.</summary>
-        public Action Bounced;
         public int Count => grains.Count;
         public void Clear() => grains.Clear();
 
@@ -69,7 +67,7 @@ namespace SandTilt
                 else
                 {
                     g.V.y -= 14f * dt; g.P += g.V * dt;
-                    if (g.P.y < g.Floor + g.Size / 2f && g.V.y < 0f) { if (g.V.y < -1.5f) Bounced?.Invoke(); g.P.y = g.Floor + g.Size / 2f; g.V = new Vector3(g.V.x * .55f, -g.V.y * .35f, g.V.z * .55f); }
+                    if (g.P.y < g.Floor + g.Size / 2f && g.V.y < 0f) { g.P.y = g.Floor + g.Size / 2f; g.V = new Vector3(g.V.x * .55f, -g.V.y * .35f, g.V.z * .55f); }
                     if (g.Age > g.Life) { RemoveAt(i); continue; }
                 }
                 grains[i] = g;
