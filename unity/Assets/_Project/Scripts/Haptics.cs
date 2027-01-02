@@ -52,8 +52,8 @@ namespace SandTilt
             catch (Exception e) { Debug.LogWarning("No vibration: " + e.Message); }
         }
 
-        /// <summary>Never called. Unity asks for the vibration permission only when it sees this call in the code.</summary>
-        public static void AskPermission() => Handheld.Vibrate();
+        /// <summary>Never called. Unity asks for the vibration permission only when it sees this call in the code, so the build must not strip it.</summary>
+        [UnityEngine.Scripting.Preserve] public static void AskPermission() => Handheld.Vibrate();
 #else
         void Send(long[] ms, int[] power) { }
 #endif

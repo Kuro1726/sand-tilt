@@ -117,6 +117,8 @@ namespace SandTilt.EditorTools
             
             PlayerSettings.SetApplicationIdentifier(android, "io.github.kuro1726.sandtilt3d");
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+            // A smaller download: shared code for generic types, and library code the game never calls is left out.
+            PlayerSettings.SetIl2CppCodeGeneration(android, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize); PlayerSettings.SetManagedStrippingLevel(android, ManagedStrippingLevel.Medium);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.SplashScreen.showUnityLogo = true;
