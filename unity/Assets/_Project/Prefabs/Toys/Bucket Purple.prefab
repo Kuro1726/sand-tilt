@@ -12,6 +12,10 @@ PrefabInstance:
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: afd6facb6cdbe5f47bdb72e258d4081b, type: 2}
+    - target: {fileID: 2780049375891085283, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: afd6facb6cdbe5f47bdb72e258d4081b, type: 2}
     - target: {fileID: 3277008574931669643, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
       propertyPath: m_Name
       value: Bucket Purple
@@ -56,10 +60,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 3379580021535600709, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
-      propertyPath: m_Materials.Array.data[0]
-      value: 
-      objectReference: {fileID: 2100000, guid: afd6facb6cdbe5f47bdb72e258d4081b, type: 2}
     - target: {fileID: 4826146330181647575, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 

@@ -3,6 +3,10 @@
 A 3D puzzle game for Android about pouring coloured sand into toy buckets, made with **Unity 2022.3** and **URP**.
 A picture made of sand sits in a frame. Pick a bucket and it jumps onto the belt, passes under the frame and collects its own colour. Fill every bucket and the picture comes back to life.
 
+[![Sand pours in, collapses into buckets and swirls back into a living picture](Docs/unity/trailer.gif)](https://github.com/Kuro1726/sand-tilt/releases/download/v1.0/sand-tilt-trailer.mp4)
+
+**[Watch the trailer with sound (34 s)](https://github.com/Kuro1726/sand-tilt/releases/download/v1.0/sand-tilt-trailer.mp4)** · **[Download the APK](https://github.com/Kuro1726/sand-tilt/releases/download/v1.0/SandTilt-1.0.apk)** (29 MB, Android 7.0 or newer)
+
 ![Two levels at the start, the third in play, and its picture after a win](Docs/unity/screens.png)
 
 Three levels, each with its own picture. The first forgives almost any tap, the second gets tense, and the third is lost by anyone who does not plan ahead.
@@ -30,7 +34,7 @@ Three levels, each with its own picture. The first forgives almost any tap, the 
 - **Pictures are code.** Each one is a function from a point to a paint. The same function gives the sand, the finished picture, its movement after a win and the thumbnail in the menu.
 - **Game feel.** Springs, squash and stretch, short freezes, directional camera kicks, slow motion on the last grain, haptics of different strengths, and a win in which the sand swirls back into a moving picture.
 - **Learns by playing.** A hand taps a good bucket on the first level, and one short line explains ice and locks the first time they appear.
-- **Motion runs on one clock.** Everything moves through `Tick(dt)`, so an editor tool can play a round without Play Mode and photograph any frame at any screen size.
+- **Motion runs on one clock.** Everything moves through `Tick(dt)`, so an editor tool can play a round without Play Mode and photograph any frame at any screen size. The trailer was filmed the same way, 60 frames a second, with a log of every sound to mix in exact time (`Editor/Film.cs`).
 - **Two languages.** English and Vietnamese through Unity Localization, switched in the pause menu. All words live in one table, `Languages/words.csv`, which a menu command and every build can pull from a shared Google Sheet, without any key. Tests check that no word, language or letter of the font is missing.
 - **Real assets.** 52 meshes and 11 toy prefabs built by an editor script, custom shaders for plastic, ice, sand and the swirl, and 55 sound files.
 
