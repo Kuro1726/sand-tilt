@@ -16,6 +16,10 @@ namespace SandTilt
             ["win_hit_0"] = new[] { 16, 130, 0 }, ["win_hit_1"] = new[] { 16, 155, 0 }, ["win_hit_2"] = new[] { 16, 180, 0 }, ["win_sun"] = new[] { 34, 255, 30, 18, 140, 0 }, ["win_boat"] = new[] { 12, 120, 0 }, ["poke_boat"] = new[] { 12, 110, 0 }, ["poke"] = new[] { 9, 70, 0 },
         };
 
+#if UNITY_EDITOR
+        /// <summary>The film tool listens here: it mixes the sound itself.</summary>
+        public static System.Action<string, float, float> Heard; public static System.Action<float> Poured;
+#endif
         public readonly Haptics Haptics = new Haptics();
         /// <summary>Slow motion: everything sounds as if under water.</summary>
         public bool Muffled;
@@ -42,6 +46,9 @@ namespace SandTilt
 
         public void Cue(string name, float volume = 1f)
         {
+#if UNITY_EDITOR
+            Heard?.Invoke(name, volume, 1f);
+#endif
             if (!live) return; if (Pulses.TryGetValue(name, out var pulse)) Haptics.Play(pulse);
             if (SoundOn) shots.PlayOneShot(clips[name], volume);
         }
@@ -52,6 +59,9 @@ namespace SandTilt
         /// <summary>A cue at another pitch. A source has one pitch for all it plays, so these take turns on sources of their own.</summary>
         public void Cue(string name, float volume, float pitch)
         {
+#if UNITY_EDITOR
+            Heard?.Invoke(name, volume, pitch);
+#endif
             if (!live) return; if (Pulses.TryGetValue(name, out var pulse)) Haptics.Play(pulse); if (!SoundOn) return;
             var s = voices[voice = (voice + 1) % voices.Length]; s.pitch = pitch; s.PlayOneShot(clips[name], volume);
         }
@@ -61,6 +71,9 @@ namespace SandTilt
         /// <summary>One grain drops into a bucket. Only the hiss is heard: it swells with the flow and gets brighter as the bucket fills.</summary>
         public void Grain(float share)
         {
+#if UNITY_EDITOR
+            Poured?.Invoke(share);
+#endif
             if (!live) return; flow += .05f; bright = Mathf.Max(bright, share); Haptics.Play(8, 24 + Mathf.RoundToInt(50f * share), 0);
         }
 
