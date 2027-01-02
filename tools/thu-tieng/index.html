@@ -15,6 +15,12 @@ const thump = (f, d, a) => { tone(f, d, a, 'sine', f * .42); tone(f * 1.9, d * .
 const SC = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
 let mNext = 0, mI = 0, mv = {};
 const STEP = 60 / 132 / 2, MEL = [2, , 3, 4, , 3, 2, , 1, , 2, , 0, , , , 4, , 5, 4, , 3, 2, , 1, , 1, 2, 3, , , , 5, , 4, 3, , 4, 5, , 4, , 3, , 2, , , , 1, 2, , 3, , 4, 3, , 2, , 1, , 0, , ,], CH = [[131, 262, 330, 392], [110, 262, 330, 440], [175, 262, 349, 440], [196, 247, 294, 392]];
+// A knock on hard plastic: full strength within a millisecond, a pitch that never slides, overtones of a hollow tub that die one after another.
+const knock = (f, ring, a, w = 0) => {
+  const t = ac.currentTime + w, hit = (type, h, v, d) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.value = h; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + .001); e.gain.setTargetAtTime(0, t + .001, d); o.connect(e).connect(out); o.start(t); o.stop(t + d * 9); };
+  [[1, 1, 1], [1.74, .42, .7], [2.26, .26, .5], [3.27, .2, .32], [5.1, .12, .18]].forEach(([r, v, d]) => hit('sine', f * r, a * v, ring * d));
+  const s = ac.createBufferSource(), b = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = nb; b.type = 'bandpass'; b.frequency.value = 2600; b.Q.value = .8; e.gain.setValueAtTime(a * .5, t); e.gain.setTargetAtTime(0, t, .0022); s.connect(b).connect(e).connect(out); s.start(t, .2, .03);
+};
 const S2 = (f, t) => Math.sin(2 * PI * f * t);
 const voice = (id, len, fn) => { if (!mv[id]) { const n = Math.round(ac.sampleRate * len), b = mv[id] = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; x[i] = fn(t) * Math.min(1, t * 400) * Math.min(1, (len - t) * 60); } } return mv[id]; };
 const play = (b, a, t) => { const s = ac.createBufferSource(), e = ac.createGain(); s.buffer = b; e.gain.value = a; s.connect(e).connect(mb); s.start(t); };
@@ -32,10 +38,10 @@ function music(until) {
 }
 const T='triangle',CUES={
  start_frame:()=>noise(.22,.13,400,1400,.8),start_pour:()=>noise(.45,.18,1500,4200,.7),start_land:()=>thump(150,.12,.3),
- tap:()=>{tone(520,.05,.28,T,640);tone(1500,.025,.09)},slide:()=>noise(.2,.16,500,1500,1),jump:()=>noise(.2,.2,700,2600,1.2),jump_tip:()=>tone(620,.06,.2,T,880),
- belt_full:()=>{tone(218,.08,.45,T,150);tone(218,.08,.3,T,140,.09)},wake:()=>{tone(330,.05,.14,'square',260);noise(.03,.13,3200)},
+ tap:()=>knock(560,.009,.34),slide:()=>noise(.2,.16,500,1500,1),jump:()=>noise(.2,.2,700,2600,1.2),jump_tip:()=>tone(620,.06,.2,T,880),
+ belt_full:()=>{knock(225,.02,.5);knock(225,.016,.34,.085)},wake:()=>{tone(330,.05,.14,'square',260);noise(.03,.13,3200)},
  refuse_path:()=>tone(262,.07,.16,'sine',220),refuse_ice:()=>{tone(2100,.08,.14,T,1700);noise(.04,.16,6000)},refuse_lock:()=>{tone(900,.05,.16,'square',700);tone(1300,.05,.1,'square',0,.06)},wall:()=>thump(140,.07,.22),
- land:()=>{thump(165,.13,.46);noise(.06,.26,900,300)},warn_4:()=>tone(440,.14,.16,T,392),warn_5:()=>tone(330,.16,.2,T,262),heart:()=>thump(92,.11,.24),
+ land:()=>{knock(430,.013,.48);tone(190,.06,.3,'sine')},warn_4:()=>tone(440,.14,.16,T,392),warn_5:()=>tone(330,.16,.2,T,262),heart:()=>thump(92,.11,.24),
  rise:()=>tone(880,.12,.14,T,1320),lid:()=>{thump(210,.1,.42);noise(.04,.32,2400)},
  burst:()=>{tone(784,.26,.22,T);tone(1175,.3,.16,'sine',0,.05);thump(120,.2,.42);noise(.16,.24,5200,1400);noise(.32,.22,2600,700,.6)},
  burst_gold:()=>{tone(784,.26,.22,T);tone(1175,.3,.16,'sine',0,.05);thump(120,.2,.55);noise(.16,.24,5200,1400);noise(.32,.3,2600,700,.6);[1047,1319,1568,2093,2637].forEach((f,i)=>tone(f,.32,.12,T,0,.08+i*.055))},
@@ -60,6 +66,7 @@ async function save(name,x){let pk=0,e=0;for(const s of x){pk=Math.max(pk,Math.a
  w(0,'RIFF');b.setUint32(4,36+x.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,SR,true);b.setUint32(28,SR*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,x.length*2,true);
  x.forEach((s,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,s))*32767,true));await fetch('/save?n='+name+'&info='+encodeURIComponent((x.length/SR).toFixed(2)+'s peak '+pk.toFixed(2)+' rms '+(10*Math.log10(e/x.length)).toFixed(0)),{method:'POST',body:b.buffer})}
 async function run(){
+ const only=new URL(location).searchParams.get('only');if(only)for(const o of[CUES,LOOPS])for(const n in o)if(!only.split(',').includes(n))delete o[n];
  for(const n in CUES){graph(2.6);ac.suspend(.5).then(()=>{CUES[n]();ac.resume()}); /* the compressor needs a moment to settle */const x=(await ac.startRendering()).getChannelData(0);let s=SR*.45|0,e=x.length-1;while(Math.abs(x[s])<.0005)s++;while(Math.abs(x[e])<.0005)e--;const y=x.slice(Math.max(0,s-20),e);for(let i=0;i<100;i++)y[y.length-1-i]*=i/100;await save(n,y)}
  for(const n in LOOPS){const o=LOOPS[n],t0=.1;graph(o.len*2+t0+1);
   if(n==='hiss'){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;s.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=.6;g.gain.value=.08;s.connect(f).connect(g).connect(out);s.start()}

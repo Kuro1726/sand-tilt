@@ -12,6 +12,10 @@ PrefabInstance:
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: afd6facb6cdbe5f47bdb72e258d4081b, type: 2}
+    - target: {fileID: 2857192803738689536, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: afd6facb6cdbe5f47bdb72e258d4081b, type: 2}
     - target: {fileID: 3277008574931669643, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
       propertyPath: m_Name
       value: Bucket Purple
@@ -68,10 +72,6 @@ PrefabInstance:
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: 0d945333755d23944a3aa4375045b48f, type: 2}
-    - target: {fileID: 8635288932110227374, guid: 8ee2abcc7c251cb4d82b1050f6d9bfa0, type: 3}
-      propertyPath: m_Materials.Array.data[0]
-      value: 
-      objectReference: {fileID: 2100000, guid: afd6facb6cdbe5f47bdb72e258d4081b, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

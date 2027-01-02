@@ -22,7 +22,7 @@ namespace SandTilt
         class Piece
         {
             public Pail Pail; public Bucket Look; public Spring Nudge = new Spring(420, 17); public Vector3 From; public Transform Hold, Key;
-            public IceBlock Ice; public Padlock Lock; public int IceShown, Step; public bool Awake, LockShown, Jumped; public float Shake, Flip, Shown, Fade;
+            public IceBlock Ice; public Padlock Lock; public int IceShown, Step; public bool Awake, LockShown, Jumped; public float Shake, Flip, Shown, Fade, Pitch = 1f;
         }
 
         public Game Game { get; private set; }
@@ -177,7 +177,7 @@ namespace SandTilt
                 case TapResult.BeltFull: Sounds.Cue("belt_full"); v.Look.Mood = -1f; time.After(.7f, () => v.Look.Mood = 0f); time.Run(Shake(v, .16f, 6f, .34f)); signPop.V += 9f; return;
                 case TapResult.Ignored: return;
             }
-            sent.Add(v); touched = true; Sounds.Cue("tap"); if (b.SlideTime > 0) Sounds.Cue("slide"); v.From = CellAt(b.Way[b.Way.Count - 1].Column, 0); v.Jumped = false; v.Look.Squash.V += 6f; v.Look.Swing.V -= 9f; Dust(at, 6, .06f);
+            sent.Add(v); touched = true; v.Pitch = Sounds.NextPitch(); Sounds.Cue("tap", 1f, v.Pitch); if (b.SlideTime > 0) Sounds.Cue("slide"); v.From = CellAt(b.Way[b.Way.Count - 1].Column, 0); v.Jumped = false; v.Look.Squash.V += 6f; v.Look.Swing.V -= 9f; Dust(at, 6, .06f);
             foreach (var o in Game.InTray()) if (o.Row == b.Row && Mathf.Abs(o.Column - b.Column) == 1) pieces[o].Nudge.V += (o.Column - b.Column) * 2.2f;
         }
 
@@ -207,7 +207,7 @@ namespace SandTilt
             switch (e.Type)
             {
                 case Happening.Land:
-                    Sounds.Cue("land"); if (Game.Used == 4) time.After(.1f, () => Sounds.Cue("warn_4")); if (Game.Used == 5) { heart = .5f; time.After(.08f, () => Sounds.Cue("warn_5")); }
+                    Sounds.Cue("land", 1f, v.Pitch); if (Game.Used == 4) time.After(.1f, () => Sounds.Cue("warn_4")); if (Game.Used == 5) { heart = .5f; time.After(.08f, () => Sounds.Cue("warn_5")); }
                     Hop(v, 9f, 3f); v.Look.Swing.V += 14f; v.Look.Glow = .5f; v.Look.Stretch = v.Look.Lean = 0f; sag.V -= 2.4f; Kick(-1.5f, -6f); hold = Mathf.Max(hold, .03f); signPop.V += 5f; Dust(new Vector3(SlotX(e.Slot), BeltTop, BeltZ), 12, BeltTop); break;
                 case Happening.Grain: Pour(e, v); break;
                 case Happening.Full: time.Run(Finish(v, e)); break;
@@ -360,7 +360,7 @@ namespace SandTilt
                 float p = gone / (float)b.SlideTime, k = (p * .55f + p * p * .45f) * (b.Way.Count - 1); int n = Mathf.Min(b.Way.Count - 2, (int)k); Vector3 a = CellAt(b.Way[n].Column, b.Way[n].Row), z = CellAt(b.Way[n + 1].Column, b.Way[n + 1].Row);
                 look.Position = Vector3.Lerp(a, z, k - n) + Vector3.up * .08f; look.Lean = Mathf.Approximately(a.x, z.x) ? 0f : Mathf.Sign(z.x - a.x) * -.14f; return;
             }
-            if (!v.Jumped) { v.Jumped = true; look.Lean = 0f; Sounds.Cue("jump"); if (b.SlideTime > 0) { Sounds.Cue("jump_tip"); look.Squash.V += 7f; Dust(v.From, 7, .06f); } }
+            if (!v.Jumped) { v.Jumped = true; look.Lean = 0f; Sounds.Cue("jump", 1f, v.Pitch); if (b.SlideTime > 0) { Sounds.Cue("jump_tip"); look.Squash.V += 7f; Dust(v.From, 7, .06f); } }
             float u = Mathf.Clamp01((gone - b.SlideTime) / (float)Game.FlyTime), arc = Mathf.Sin(u * Mathf.PI); bool wait = b.FlightTime - b.SlideTime > Game.FlyTime + 1;
             look.Scale = Mathf.Lerp(TrayScale, BeltScale, u); look.Tilt = Mathf.Lerp(TrayTilt, BeltTilt, u);
             if (!wait) { look.Position = Vector3.Lerp(v.From, new Vector3(Mathf.Clamp(end.x, -3f, 3f), end.y, end.z), Ease.Smooth(u) * .35f + Ease.Out(u) * .65f) + Vector3.up * arc * 1.1f; look.Stretch = .24f * arc; look.Lean = (end.x < v.From.x ? .45f : -.45f) * arc; return; }

@@ -20,7 +20,9 @@ namespace SandTilt
         /// <summary>Slow motion: everything sounds as if under water.</summary>
         public bool Muffled;
         public bool SoundOn { get; private set; } = true; public bool MusicOn { get; private set; } = true;
-        readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(); readonly AudioSource shots, plinks, hiss, tune, busy, alarm, won; readonly AudioLowPassFilter muffle; readonly bool live;
+        readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(); readonly AudioSource shots, plinks, hiss, tune, busy, alarm, won; readonly AudioSource[] voices = new AudioSource[6]; readonly AudioLowPassFilter muffle; readonly bool live;
+        // Semitones of a five-note scale, so any order of buckets sounds right.
+        static readonly int[] Steps = { -5, -3, 0, 2, 4 }; int step = 2, voice;
         float flow, bright, lastPlink, lastNote; bool celebrating;
 
         /// <summary>live = false gives a silent copy for photo tests.</summary>
@@ -30,7 +32,7 @@ namespace SandTilt
             SoundOn = PlayerPrefs.GetInt("sound", 1) == 1; MusicOn = PlayerPrefs.GetInt("music", 1) == 1; Haptics.On = PlayerPrefs.GetInt("buzz", 1) == 1;
             var o = new GameObject("Sounds") { hideFlags = HideFlags.DontSave }; o.transform.SetParent(parent, false);
             AudioSource Source(string loop) { var s = o.AddComponent<AudioSource>(); s.playOnAwake = false; s.spatialBlend = 0f; if (loop != null) { s.clip = clips[loop]; s.loop = true; s.volume = 0f; } return s; }
-            shots = Source(null); plinks = Source(null); hiss = Source("hiss"); hiss.Play(); tune = Source("music"); busy = Source("music_busy"); alarm = Source("music_alarm"); won = Source("music_win");
+            shots = Source(null); for (int i = 0; i < voices.Length; i++) voices[i] = Source(null); plinks = Source(null); hiss = Source("hiss"); hiss.Play(); tune = Source("music"); busy = Source("music_busy"); alarm = Source("music_alarm"); won = Source("music_win");
             muffle = o.AddComponent<AudioLowPassFilter>(); muffle.cutoffFrequency = 22000f; muffle.enabled = false;
         }
 
@@ -42,6 +44,16 @@ namespace SandTilt
         {
             if (!live) return; if (Pulses.TryGetValue(name, out var pulse)) Haptics.Play(pulse);
             if (SoundOn) shots.PlayOneShot(clips[name], volume);
+        }
+
+        /// <summary>A pitch for the next bucket, never the same twice in a row.</summary>
+        public float NextPitch() { step = (step + Random.Range(1, Steps.Length)) % Steps.Length; return Mathf.Pow(2f, Steps[step] / 12f); }
+
+        /// <summary>A cue at another pitch. A source has one pitch for all it plays, so these take turns on sources of their own.</summary>
+        public void Cue(string name, float volume, float pitch)
+        {
+            if (!live) return; if (Pulses.TryGetValue(name, out var pulse)) Haptics.Play(pulse); if (!SoundOn) return;
+            var s = voices[voice = (voice + 1) % voices.Length]; s.pitch = pitch; s.PlayOneShot(clips[name], volume);
         }
 
         public void Note(int step, float volume = 1f) => Cue("note_" + Mathf.Clamp(step, 0, 9), volume);
